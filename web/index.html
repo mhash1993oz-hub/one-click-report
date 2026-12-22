@@ -20,18 +20,18 @@
   <div class="intro">
     <h1>Your monthly report, finished in one click</h1>
     <div>
-      <p>We take the spreadsheets your team already sends, however messy, and turn them into one report you can trust. Your sites don't change a thing.</p>
+      <p>Many teams still build their monthly report by copying from other people's spreadsheets. We build you a button that does it and checks every line. Nobody has to change their spreadsheet.</p>
       <p class="go"><a class="btn" href="#live">Run it yourself</a><a class="quiet" href="#offer">See what you get</a></p>
     </div>
   </div>
   <div class="change">
     <div class="from">
-      <h2 class="tag">What the sites send</h2>
+      <h2 class="tag">What comes in<span>Six work sites, six different layouts</span></h2>
       <div id="cards"></div>
     </div>
     <div class="arrow" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M6 24h34M27 10l14 14-14 14" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
     <div class="to">
-      <h2 class="tag">What you open</h2>
+      <h2 class="tag">What comes out<span>One finished report</span></h2>
       <article class="paper" aria-labelledby="rtitle">
         <div class="paperhead"><h3 id="rtitle"></h3><span>All amounts exclude GST (Goods and Services Tax)</span></div>
         <p class="finding" id="finding"></p>
@@ -39,7 +39,7 @@
         <dl class="kpis" id="kpis"></dl>
         <div class="two">
           <div><h4>Over or under budget by site</h4><div id="bars"></div></div>
-          <div><h4 id="ttitle"></h4><div class="keyrow"><span><i class="ln dash"></i>Budget</span><span><i class="ln"></i>Actual</span></div><svg id="trend" role="img"></svg></div>
+          <div><h4 id="ttitle"></h4><svg id="trend" role="img"></svg><p class="dots" id="dots"></p></div>
         </div>
       </article>
     </div>
@@ -49,16 +49,31 @@
 
 <section class="band"><div class="wrap"><dl class="proof" id="proof"></dl></div></section>
 
+<section class="wrap" id="offer">
+  <h2>What you get</h2>
+  <div class="offer">
+    <figure><img src="excel-report.png" alt="The finished Excel report for November 2026, with a table by site, a table by category and two charts" width="1369" height="954"><figcaption id="download"><a href="sample-report.xlsx" download="Koalabots sample cost report.xlsx">Download this sample report</a> (Excel, made up data)</figcaption></figure>
+    <ol>
+      <li><b>The finished report</b>In Excel, laid out the way your managers want it, with the main finding written at the top.</li>
+      <li><b>A list of questions</b>Every doubtful line, with its file and row, so nothing is hidden in a total.</li>
+      <li><b>A record of every fix</b>All the cleaned lines in one table, so any total can be traced back.</li>
+      <li><b>The button</b>Next month, drop in the new files and press it again. It runs on your own computer.</li>
+    </ol>
+  </div>
+</section>
+
 <section class="wrap">
   <h2>How one messy row becomes a number you can trust</h2>
-  <p class="lead">This is one line from the Tuart file. Every one of the <span id="rowcount"></span> rows goes through the same four steps.</p>
+  <p class="lead">Here is one line from the Tuart Drainage site's file. Every one of the <span id="rowcount"></span> rows in the files goes through the same four steps.</p>
   <ol class="walk" id="walk"></ol>
 </section>
 
 <section class="wrap">
-  <h2 id="btitle"></h2>
-  <p class="lead" id="blead"></p>
-  <div class="bridge" id="bridge"></div>
+  <div class="sheet">
+    <h2 id="btitle"></h2>
+    <p class="lead" id="blead"></p>
+    <div class="bridge" id="bridge"></div>
+  </div>
 </section>
 
 <section class="wrap">
@@ -69,7 +84,7 @@
 
 <section class="live" id="live"><div class="wrap">
   <h2>Run it yourself</h2>
-  <p class="lead">These are the real Excel files. Change any cell, press the button, and the whole report is built again in your browser.</p>
+  <p class="lead">These are the Excel files the report above was made from. Change any cell, press the button, and the whole report is built again in your browser.</p>
   <div class="bench">
     <div class="panel">
       <label for="month">Month</label>
@@ -95,25 +110,14 @@
     </div>
     <div>
       <h3 class="big">Was every row counted?</h3>
-      <p>Each file is checked against the total the site wrote at the bottom.</p>
+      <p>The tool adds up every row it read, then compares that with the total the site wrote in its own file.</p>
       <div class="scroll"><table id="checks"></table></div>
     </div>
   </div>
 </div></section>
 
-<section class="wrap" id="offer">
-  <h2>What you get</h2>
-  <div class="offer">
-    <ul>
-      <li><b>A finished Excel report.</b> Laid out the way your managers want it. Click any total to trace it back to the rows behind it.</li>
-      <li><b>One button.</b> Next month, drop in the new files and press it again.</li>
-      <li><b>A short list of questions.</b> Anything doubtful is shown to you and never hidden in a total.</li>
-      <li><b>Rules your team can edit.</b> New suppliers and categories go in a spreadsheet, with no code to touch.</li>
-      <li><b>Your data stays with you.</b> It runs on your own computer.</li>
-    </ul>
-    <figure><img src="excel-report.png" alt="The finished Excel report for November 2026, with a table by site, a table by category and two charts" width="1409" height="954"><figcaption id="download"><a href="sample-report.xlsx" download="Koalabots sample cost report.xlsx">Download this sample report</a> (Excel, made up data)</figcaption></figure>
-  </div>
-  <h3 class="big">How we work</h3>
+<section class="wrap" id="work">
+  <h2>How we work with you</h2>
   <ol class="path">
     <li><b>You send one month of files</b>and the report you make from them now.</li>
     <li><b>We agree the scope and a fixed price</b>before any work starts.</li>

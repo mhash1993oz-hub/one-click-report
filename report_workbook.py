@@ -9,7 +9,7 @@ import datetime as dt
 import xlsxwriter
 from xlsxwriter.utility import xl_col_to_name, xl_rowcol_to_cell
 
-INK, BLUE, ORANGE, GREY, LINE, PANEL = "#0E2240", "#0B5786", "#C2571A", "#52607A", "#E3DFD6", "#F4F1EA"
+INK, BLUE, ORANGE, GREY, LINE, PANEL = "#000000", "#0B5786", "#C2571A", "#000000", "#BFBFBF", "#FFFFFF"
 MONEY = '$#,##0;-$#,##0;"-"'
 CHANGE = '+$#,##0;-$#,##0;"-"'
 CENTS = '#,##0.00;-#,##0.00'
@@ -204,25 +204,28 @@ def write_report(db, path):
 
     font = {"name": "Arial", "size": 9, "color": GREY}
     title = lambda text: {"name": text, "overlay": False, "name_font": {"name": "Arial", "size": 11, "bold": True, "color": BLUE}}
-    bars = wb.add_chart({"type": "bar", "subtype": "stacked"})
-    for c, colour in [(1, ORANGE), (2, BLUE)]:
+    bars = wb.add_chart({"type": "bar"})
+    for c, colour, only in [(1, ORANGE, "+$#,##0;;"), (2, BLUE, ";-$#,##0;")]:
         bars.add_series({"name": ["Chart data", 2, c], "categories": ["Chart data", 3, 0, 2 + len(sites), 0],
-                         "values": ["Chart data", 3, c, 2 + len(sites), c], "fill": {"color": colour}, "gap": 60})
-    bars.set_title(title("Over or under budget this month"))
+                         "values": ["Chart data", 3, c, 2 + len(sites), c], "fill": {"color": colour}, "gap": 50, "overlap": 100,
+                         "data_labels": {"value": True, "position": "outside_end", "num_format": only, "font": font}})
+    bars.set_title(title("Over (+) or under (-) budget this month"))
     bars.set_y_axis({"reverse": True, "label_position": "low", "num_font": font, "line": {"color": GREY}, "major_tick_mark": "none"})
-    bars.set_x_axis({"num_format": '$#,##0,"K";-$#,##0,"K";0', "num_font": font, "major_gridlines": {"visible": True, "line": {"color": LINE}}, "line": {"none": True}})
+    reach = max(abs(s["over"]) for s in sites) / 100 * 1.45  # room for the labels at both ends
+    bars.set_x_axis({"visible": False, "major_gridlines": {"visible": False}, "min": -reach, "max": reach})
+    bars.set_legend({"none": True})
     trend = wb.add_chart({"type": "line"})
-    for c, colour, dash in [(1, GREY, "dash"), (2, ORANGE, "solid")]:
+    for c, colour, dash in [(1, INK, "dash"), (2, BLUE, "solid")]:
         trend.add_series({"name": ["Chart data", t, c], "categories": ["Chart data", t + 1, 0, t + len(months), 0],
-                          "values": ["Chart data", t + 1, c, t + len(months), c], "line": {"color": colour, "width": 2.25, "dash_type": dash}})
+                          "values": ["Chart data", t + 1, c, t + len(months), c], "line": {"color": colour, "width": 1.25 if c == 1 else 3, "dash_type": dash}})
+    trend.set_legend({"position": "bottom", "font": font})
     trend.set_title(title(f"{h['worst_site']}, cost each month"))
     trend.set_x_axis({"num_font": font, "line": {"color": GREY}})
     low = min(min(p) for p in [(sum(q[k] for q in worst if q["month"] == m) / 100 for k in ("budget", "actual")) for m in months])
-    trend.set_y_axis({"num_format": '$#,##0,"K"', "num_font": font, "min": int(low * 0.9 / 50000) * 50000, "major_gridlines": {"visible": True, "line": {"color": LINE}}, "line": {"none": True}})
+    trend.set_y_axis({"num_format": '$#,##0,"K"', "num_font": font, "min": int(low * 0.9 / 50000) * 50000, "major_gridlines": {"visible": False}, "line": {"color": INK}})
     at = grid + len(sites) + 1
     for chart, col, width in [(bars, 0, 515), (trend, 4, 462)]:
-        chart.set_legend({"position": "bottom", "font": font})
-        chart.set_chartarea({"border": {"color": LINE}})
+        chart.set_chartarea({"border": {"none": True}, "fill": {"color": "#FFFFFF"}})
         chart.set_size({"width": width, "height": 270})
         ws.insert_chart(at, col, chart, {"x_offset": 2 if col == 0 else 0, "y_offset": 4})
     ws.set_landscape(); ws.set_paper(9); ws.fit_to_pages(1, 1); ws.set_margins(0.4, 0.4, 0.4, 0.4)

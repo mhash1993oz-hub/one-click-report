@@ -74,7 +74,7 @@ async function makeReport() {
     $("times").innerHTML = [[`Read ${FILES.length} Excel files`, times[0]], ["Match files, settings and budget", times[1]],
       [`Clean ${out.count[0].n.toLocaleString("en-AU")} rows`, times[2]], ["Check every row", times[3]], ["Build the report", times[4]], ["Start to finish", total]]
       .map(([what, n]) => `<li><span>${what}</span><b>${sec(n)}</b></li>`).join("");
-    $("speed").textContent = sec(total); $("speednote").textContent = "to build the whole report, measured on your device just now";
+    $("speed").textContent = (total / 1000).toFixed(1) + " seconds"; $("speednote").textContent = "to build the whole report, measured on your device just now";
     $("nowtext").textContent = ["finding", "main_reason", "waiting"].map(k => out.head[0][k]).join(" ");
     $("times").hidden = $("now").hidden = false;
     $("status").textContent = edits.size ? `Built with your ${edits.size === 1 ? "change" : edits.size + " changes"}. Reload the page to undo.` : "Done. The shaded cells show what was fixed.";
@@ -92,31 +92,36 @@ async function makeReport() {
 function draw(o) {
   const h = o.head[0], name = monthName(h.report_month);
   $("rtitle").textContent = `Monthly cost report, ${name}`;
-  $("finding").textContent = `${h.finding} ${h.main_reason}`;
+  $("finding").innerHTML = `<span>${esc(h.finding)}</span> <span>${esc(h.main_reason)}</span>`;
   $("waiting").textContent = h.waiting;
-  $("kpis").innerHTML = [["Budget", money(h.budget)], ["Actual", money(h.actual)], ["Difference", change(h.over)], ["Year to date difference", change(h.over_ytd)]]
+  $("kpis").innerHTML = [["Budget", money(h.budget)], ["Actual", money(h.actual)], ["Difference", change(h.over)], [`Difference since ${monthName(o.trend[0].month).split(" ")[0]}`, change(h.over_ytd)]]
     .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
 
   const big = Math.max(...o.sites.map(s => s.over), 0), low = Math.min(...o.sites.map(s => s.over), 0), span = big - low || 1, zero = -low / span * 100;
-  $("bars").innerHTML = o.sites.map(s => {
+  $("bars").innerHTML = `<div class="dv ends"><span></span><span class="track" style="--zero:${zero}%">${low < 0 ? `<em style="right:${100 - zero}%">Under</em>` : ""}${big > 0 ? `<em style="left:${zero}%">Over</em>` : ""}</span></div>` + o.sites.map(s => {
     const w = Math.abs(s.over) / span * 100;
     return `<div class="dv" title="${esc(s.site)}: budget ${money(s.budget)}, actual ${money(s.actual)}"><span>${esc(s.site)}</span><span class="track" style="--zero:${zero}%"><i class="${s.over > 0 ? "o" : "u"}" style="left:${s.over > 0 ? zero : zero - w}%;width:${w}%"></i></span><span class="val">${change(s.over)}</span></div>`;
   }).join("");
   $("ttitle").textContent = `${h.worst_site}, cost each month`;
+  $("dots").textContent = o.trend.some(p => p.actual > p.budget) ? "Orange dots are months over budget." : "";
   lastTrend = o.trend; drawTrend();
 
   // From the sites' own totals to the true figure
   const naive = o.bridge[0].cents, gap = naive - h.budget, side = v => `${money(Math.abs(v))} ${v > 0 ? "over" : "under"} budget`;
   const caught = -(o.bridge[2].cents + o.bridge[3].cents), held = h.held_cents;
   $("btitle").textContent = `${money(caught)} that should never have been counted`;
-  $("blead").textContent = `The six files each end with a total. Add those up and ${name.split(" ")[0]} looks ${side(gap)}. Most of that is GST and lines typed in twice. The checked answer is ${side(h.over)}${held ? `, with ${money(held)} still waiting for a person` : ""}.`;
-  const floor = Math.min(naive, h.actual) * 0.9, top = Math.max(naive, h.actual) * 1.01, at = v => (v - floor) / (top - floor) * 100;
-  let run = 0;
-  $("bridge").innerHTML = o.bridge.map((b, i) => {
-    const end = i === 0 || i === o.bridge.length - 1, from = end ? floor : run, to = end ? b.cents : run + b.cents;
+  $("blead").textContent = `The six files each end with a total. Add those up and ${name.split(" ")[0]} looks ${side(gap)}. But ${money(caught)} of what they counted is GST and lines typed in twice. The checked answer is ${side(h.over)}${held ? `, with ${money(held)} still waiting for a person` : ""}.`;
+  // Every bar is measured from the budget, so the axis starts at a true zero
+  const last = o.bridge.length - 1, bars = []; let run = 0;
+  for (const [i, b] of o.bridge.entries()) {
+    if (!b.cents) continue;
+    const end = i === 0 || i === last, from = end ? 0 : run, to = end ? b.cents - h.budget : run + b.cents;
+    bars.push({ from, to, end, label: i === 0 ? "Before checking" : i === last ? "After checking" : b.step, value: end ? side(to).replace(" budget", "") : change(b.cents), kind: end ? "end" : i === 2 || i === 3 ? "caught" : "" });
     run = to;
-    return `<div class="b ${end ? "end" : ""}"><span>${esc(b.step)}</span><span class="t"><i style="left:${at(Math.min(from, to))}%;width:${Math.abs(at(to) - at(from))}%;background:${end ? "var(--blue)" : b.cents > 0 ? "var(--over)" : "#7FA9C2"}"></i></span><span class="v">${end ? money(b.cents) : change(b.cents)}</span></div>`;
-  }).join("") + `<p class="small">Bars start at ${money(floor)}, not zero, so the smaller steps can be seen.</p>`;
+  }
+  const lo = Math.min(0, ...bars.map(b => b.to)), hi = Math.max(0, ...bars.map(b => b.to)), at = v => (v - lo) / (hi - lo || 1) * 100;
+  $("bridge").innerHTML = `<div class="b top"><span></span><span class="t"><em style="left:${at(0)}%" class="${at(0) > 70 ? "flip" : ""}">Budget ${money(h.budget)}</em></span></div>` + bars.map((b, i) =>
+    `<div class="b ${b.kind}"><span>${esc(b.label)}</span><span class="t" style="--zero:${at(0)}%"><i style="left:${at(Math.min(b.from, b.to))}%;width:${Math.abs(at(b.to) - at(b.from))}%"></i>${i < bars.length - 1 ? `<u style="left:${at(b.to)}%"></u>` : ""}</span><span class="v">${b.value}</span></div>`).join("");
 
   $("ctitle").textContent = h.rows_to_check ? `${h.rows_to_check} questions only a person can answer` : "Nothing needs a person this month";
   $("todo").innerHTML = "<thead><tr><th>Question</th><th>What we know</th><th>Site</th><th>Supplier</th><th>In the total?</th><th class=\"r\">Amount</th></tr></thead><tbody>" +
@@ -125,12 +130,12 @@ function draw(o) {
 
   const fixed = o.fixes.reduce((a, f) => a + f.n, 0), max = Math.max(...o.fixes.map(f => f.n), 1);
   $("fixlead").textContent = `${fixed.toLocaleString("en-AU")} fixes in the ${name.split(" ")[0]} files, counted by the tool as it ran.`;
-  $("fixes").innerHTML = o.fixes.map(f => `<div class="fx"><span>${esc(f.fix)}</span><b>${f.n}</b><i style="width:${f.n / max * 100}%"></i></div>`).join("");
-  $("checks").innerHTML = "<thead><tr><th>Site</th><th class=\"r\">Rows read</th><th class=\"r\">Used</th><th class=\"r\">Twice</th><th class=\"r\">Left out</th><th>Site total</th></tr></thead><tbody>" +
-    o.checks.map(c => `<tr><th>${esc(c.site)}</th><td class="r">${c.rows_read ?? 0}</td><td class="r">${c.rows_included ?? 0}</td><td class="r">${c.rows_duplicate ?? 0}</td><td class="r">${c.rows_held ?? 0}</td><td class="${c.result === "Agrees" ? "good" : "bad"}">${c.result === "Site total is wrong" ? `Out by ${money(Math.abs(c.gap_cents))}` : esc(c.result)}</td></tr>`).join("") + "</tbody>";
+  $("fixes").innerHTML = [...o.fixes].sort((a, b) => b.n - a.n).map(f => `<div class="fx"><span>${esc(f.fix)}</span><i style="width:${f.n / max * 88}%"></i><b>${f.n}</b></div>`).join("");
+  $("checks").innerHTML = "<thead><tr><th>Site</th><th class=\"r\">Read</th><th class=\"r\">Used</th><th class=\"r\">Typed twice</th><th class=\"r\">Left out</th><th>Site total</th></tr></thead><tbody>" +
+    o.checks.map(c => `<tr><th>${esc(c.site)}</th><td class="r">${c.rows_read ?? 0}</td><td class="r">${c.rows_included ?? 0}</td><td class="r">${c.rows_duplicate ?? 0}</td><td class="r">${c.rows_held ?? 0}</td><td class="${c.result === "Agrees" ? "good" : "bad"}">${c.result === "Site total is wrong" ? `Out by ${money(Math.abs(c.gap_cents))}` : c.result === "Agrees" ? "Matches" : esc(c.result)}</td></tr>`).join("") + "</tbody>";
 
   $("proof").innerHTML = [[money(caught), "of GST and double entries caught before they reached the total"], [fixed.toLocaleString("en-AU"), "fixes made in the six files for the month"],
-    [h.rows_to_check, "rows held up for a person, each with its file and row number"], ["About 1 s", "to build the whole report, once the files are in", "speed"]]
+    [h.rows_to_check, "doubtful rows set aside for a person, each with its file and row number"], ["1 second", "or so to build the whole report, once the files are in", "speed"]]
     .map(([n, what, id]) => `<div><dt${id ? ` id="${id}note"` : ""}>${what}</dt><dd${id ? ` id="${id}"` : ""}>${n}</dd></div>`).join("");
   $("rowcount").textContent = o.count[0].n.toLocaleString("en-AU");
 }
@@ -148,21 +153,26 @@ function shade(judged, cols) {
     mark("category", j.category && j.category_raw !== null && j.category_raw !== j.category);
     mark(j.has_gst ? "amount with gst" : "amount", j.cents !== null && (j.has_gst || typeof j.amount_raw === "string"));
   }
-  $("key").innerHTML = `<span><i style="background:var(--fixed)"></i>Fixed</span><span><i style="background:#F1EFEA"></i>Typed twice, removed</span><span><i style="background:var(--left)"></i>Left out for a person</span>`;
+  $("key").innerHTML = `<span><i style="background:var(--fixed)"></i>Fixed</span><span><i style="background:#EDEDED"></i>Typed twice, removed</span><span><i style="background:var(--left)"></i>Left out for a person</span>`;
   drawGrid();
 }
 
 let lastTrend = null;
 function drawTrend() {
   if (!lastTrend) return;
-  const svg = $("trend"), W = svg.clientWidth || 400, H = 206, L = 48, R = 12, T = 12, B = 28, d = lastTrend;
-  const v = d.flatMap(p => [p.budget, p.actual]), step = 2500000, lo = Math.floor(Math.min(...v) / step) * step, hi = Math.max(Math.ceil(Math.max(...v) / step) * step, lo + step);
-  const x = i => d.length < 2 ? (L + W - R) / 2 : L + 14 + i * (W - L - R - 28) / (d.length - 1), y = c => T + (hi - c) / (hi - lo) * (H - T - B);
+  // Each point carries its own value and each line its own name, so no grid, scale or legend is needed
+  const svg = $("trend"), W = svg.clientWidth || 400, H = 226, L = 24, R = 72, T = 26, B = 50, d = lastTrend;
+  const v = d.flatMap(p => [p.budget, p.actual]), lo = Math.min(...v), hi = Math.max(...v, lo + 1), n = d.length - 1;
+  const x = i => n ? L + i * (W - L - R) / n : W / 2, y = c => T + (hi - c) / (hi - lo) * (H - T - B);
   const line = k => d.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(p[k]).toFixed(1)}`).join("");
-  let s = "";
-  for (let c = lo; c <= hi; c += step) s += `<line x1="${L}" x2="${W - R}" y1="${y(c)}" y2="${y(c)}" stroke="#E3DFD6"/><text x="${L - 8}" y="${y(c) + 4}" text-anchor="end">$${c / 100000}K</text>`;
-  s += `<path d="${line("budget")}" fill="none" stroke="#52607A" stroke-width="1.5" stroke-dasharray="6 4"/><path d="${line("actual")}" fill="none" stroke="#C2571A" stroke-width="2" stroke-linejoin="round"/>`;
-  s += d.map((p, i) => `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${monthName(p.month).slice(0, 3)}</text><circle cx="${x(i)}" cy="${y(p.actual)}" r="4.5" fill="#C2571A" stroke="#fff" stroke-width="2"/><rect x="${x(i) - 26}" y="0" width="52" height="${H}" fill="transparent"><title>${monthName(p.month)}: actual ${money(p.actual)}, budget ${money(p.budget)}</title></rect>`).join("");
+  let ya = y(d[n].actual), yb = y(d[n].budget);
+  if (Math.abs(ya - yb) < 18) { const mid = (ya + yb) / 2, up = ya <= yb ? -9 : 9; ya = mid + up; yb = mid - up; }
+  let s = `<line x1="0" x2="${W}" y1="${H - 24}" y2="${H - 24}" stroke="#000"/>`;
+  if (!n) s += `<line x1="${x(0) - 30}" x2="${x(0) + 8}" y1="${y(d[0].budget)}" y2="${y(d[0].budget)}" stroke="#000" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+  s += `<path d="${line("budget")}" fill="none" stroke="#000" stroke-width="1.5" stroke-dasharray="5 4"/><path d="${line("actual")}" fill="none" stroke="#0B5786" stroke-width="3" stroke-linejoin="round"/>`;
+  s += `<text x="${x(n) + 12}" y="${ya + 5}" class="strong">Actual</text><text x="${x(n) + 12}" y="${yb + 5}">Budget</text>`;
+  s += d.map((p, i) => { const over = p.actual > p.budget;
+    return `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${monthName(p.month).slice(0, 3)}</text><circle cx="${x(i)}" cy="${y(p.actual)}" r="5" fill="${over ? "#C2571A" : "#0B5786"}" stroke="#fff" stroke-width="2"/><text x="${x(i)}" y="${y(p.actual) + (over ? -12 : 21)}" text-anchor="middle" class="strong">$${Math.round(p.actual / 100000)}K</text><rect x="${x(i) - 26}" y="0" width="52" height="${H}" fill="transparent"><title>${monthName(p.month)}: actual ${money(p.actual)}, budget ${money(p.budget)}</title></rect>`; }).join("");
   svg.setAttribute("aria-label", d.map(p => `${monthName(p.month)} actual ${money(p.actual)}, budget ${money(p.budget)}`).join("; "));
   svg.innerHTML = s;
 }
@@ -180,7 +190,7 @@ function drawIntro(s) {
   $("walk").innerHTML = `
     <li class="raw"><h3>Read</h3><p>Copied exactly as typed, so you can always go back to it.</p>${list([["Date", r.date_raw], ["Supplier", r.supplier_raw], ["Category", r.category_raw], ["Amount", r.amount_raw]])}</li>
     <li class="clean"><h3>Clean</h3><p>One date style, one name per supplier, real numbers without GST.</p>${list([["Date", `${+r.date.slice(8)} ${monthName(r.date.slice(0, 7))}`], ["Supplier", r.supplier], ["Category", r.category], ["Amount", "$" + amount(r.cents / 100)]])}</li>
-    <li><h3>Check</h3><p>Each row is tested before it counts. Doubtful ones go to a person.</p><ul><li>The date is in this month</li><li>The category is known</li><li>It is not typed in twice</li><li>The amount is a normal size</li><li>Included</li></ul></li>
+    <li><h3>Check</h3><p>Each row is tested before it counts. Doubtful ones go to a person.</p><ul><li>The date is in this month</li><li>The category is known</li><li>It is not typed in twice</li><li>The amount is a normal size</li><li>Counted</li></ul></li>
     <li><h3>Report</h3><p>It joins the other rows in one figure on the report.</p><div class="sum"><b>${money(cell.actual)}</b><span>${esc(r.category)} at ${esc(r.site)}, from ${r.peers} rows. That is ${money(Math.abs(cell.over))} ${cell.over > 0 ? "over" : "under"} budget.</span><div class="vs"><span>Budget</span><i class="plan" style="width:${cell.budget / Math.max(cell.budget, cell.actual) * 100}%"></i><b>${money(cell.budget)}</b><span>Actual</span><i style="width:${cell.actual / Math.max(cell.budget, cell.actual) * 100}%"></i><b>${money(cell.actual)}</b></div></div></li>`;
 }
 
