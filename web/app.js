@@ -106,6 +106,17 @@ function draw(o) {
   $("dots").textContent = o.trend.some(p => p.actual > p.budget) ? "Orange dots are months over budget." : "";
   lastTrend = o.trend; drawTrend();
 
+  // The Excel report's own two tables, as real text so they stay sharp at any size
+  const since = `since ${monthName(o.trend[0].month).split(" ")[0]}`, pct = r => { const p = r.budget ? (r.over / r.budget * 100).toFixed(1) : "0.0"; return `${+p > 0 ? "+" : ""}${+p === 0 ? "0.0" : p}%`; };
+  const cells = r => [money(r.budget), money(r.actual), change(r.over), pct(r), money(r.budget_ytd), money(r.actual_ytd), change(r.over_ytd)].map(v => `<td class="r">${v}</td>`).join("");
+  $("xtitle").textContent = `Monthly cost report, ${name}`;
+  $("xsites").innerHTML = `<thead><tr><th>Site</th>${["Budget", "Actual", "Difference", "Difference %", `Budget ${since}`, `Actual ${since}`, `Difference ${since}`].map(t => `<th class="r">${t}</th>`).join("")}</tr></thead><tbody>` +
+    o.sites.map(r => `<tr><th>${esc(r.site)}</th>${cells(r)}</tr>`).join("") + `</tbody><tfoot><tr><th>All sites</th>${cells(h)}</tr></tfoot>`;
+  const kinds = [...new Set(o.cats.map(c => c.category))], most = Math.max(...o.cats.map(c => Math.abs(c.over)), 1);
+  $("xcats").innerHTML = `<thead><tr><th>Site</th>${kinds.map(k => `<th class="r">${esc(k)}</th>`).join("")}</tr></thead><tbody>` + o.sites.map(r => `<tr><th>${esc(r.site)}</th>${kinds.map(k => {
+    const v = o.cats.find(c => c.job === r.job && c.category === k)?.over ?? 0;
+    return `<td class="r" style="background:rgba(${v > 0 ? "237,166,121" : "143,185,211"},${(Math.abs(v) / most).toFixed(2)})">${change(v)}</td>`; }).join("")}</tr>`).join("") + "</tbody>";
+
   // From the sites' own totals to the true figure
   const naive = o.bridge[0].cents, gap = naive - h.budget, side = v => `${money(Math.abs(v))} ${v > 0 ? "over" : "under"} budget`;
   const caught = -(o.bridge[2].cents + o.bridge[3].cents), held = h.held_cents;

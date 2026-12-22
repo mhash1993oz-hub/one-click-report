@@ -135,7 +135,7 @@ def write_report(db, path):
 
     top = 3
     ws.set_row(top, 30)
-    heads = ["Site", "Budget", "Actual", "Difference", "Difference %", "Year to date budget", "Year to date actual", "Year to date difference"]
+    heads = ["Site", "Budget", "Actual", "Difference", "Difference %", f"Budget since {start:%B}", f"Actual since {start:%B}", f"Difference since {start:%B}"]
     for c, text in enumerate(heads):
         ws.write(top, c, text, f(**head, align="left" if c == 0 else "right"))
     row_line = dict(bottom=1, bottom_color=LINE)
