@@ -98,12 +98,11 @@ function draw(o) {
     .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
 
   const big = Math.max(...o.sites.map(s => s.over), 0), low = Math.min(...o.sites.map(s => s.over), 0), span = big - low || 1, zero = -low / span * 100;
-  $("bars").innerHTML = `<div class="dv ends"><span></span><span class="track" style="--zero:${zero}%">${low < 0 ? `<em style="right:${100 - zero}%">Under</em>` : ""}${big > 0 ? `<em style="left:${zero}%">Over</em>` : ""}</span></div>` + o.sites.map(s => {
+  $("bars").innerHTML = o.sites.map(s => {
     const w = Math.abs(s.over) / span * 100;
     return `<div class="dv" title="${esc(s.site)}: budget ${money(s.budget)}, actual ${money(s.actual)}"><span>${esc(s.site)}</span><span class="track" style="--zero:${zero}%"><i class="${s.over > 0 ? "o" : "u"}" style="left:${s.over > 0 ? zero : zero - w}%;width:${w}%"></i></span><span class="val">${change(s.over)}</span></div>`;
   }).join("");
   $("ttitle").textContent = `${h.worst_site}, cost each month`;
-  $("dots").textContent = o.trend.some(p => p.actual > p.budget) ? "Orange dots are months over budget." : "";
   lastTrend = o.trend; drawTrend();
 
   // The Excel report's own two tables, as real text so they stay sharp at any size
@@ -171,19 +170,21 @@ function shade(judged, cols) {
 let lastTrend = null;
 function drawTrend() {
   if (!lastTrend) return;
-  // Each point carries its own value and each line its own name, so no grid, scale or legend is needed
-  const svg = $("trend"), W = svg.clientWidth || 400, H = 226, L = 24, R = 72, T = 26, B = 50, d = lastTrend;
-  const v = d.flatMap(p => [p.budget, p.actual]), lo = Math.min(...v), hi = Math.max(...v, lo + 1), n = d.length - 1;
-  const x = i => n ? L + i * (W - L - R) / n : W / 2, y = c => T + (hi - c) / (hi - lo) * (H - T - B);
-  const line = k => d.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(p[k]).toFixed(1)}`).join("");
+  // Only the peak and the latest month are labelled, and each line is named at its end
+  const svg = $("trend"), W = svg.clientWidth || 400, H = 226, L = 16, R = 112, T = 26, B = 40, d = lastTrend, n = d.length - 1;
+  const v = d.flatMap(p => [p.budget, p.actual]), lo = Math.min(...v), hi = Math.max(...v, lo + 1), k = c => `$${Math.round(c / 100000)}K`;
+  const x = i => n ? L + i * (W - L - R) / n : L + 40, y = c => T + (hi - c) / (hi - lo) * (H - T - B);
+  const line = key => d.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(p[key]).toFixed(1)}`).join("");
   let ya = y(d[n].actual), yb = y(d[n].budget);
-  if (Math.abs(ya - yb) < 18) { const mid = (ya + yb) / 2, up = ya <= yb ? -9 : 9; ya = mid + up; yb = mid - up; }
-  let s = `<line x1="0" x2="${W}" y1="${H - 24}" y2="${H - 24}" stroke="#000" stroke-width="2"/>`;
-  if (!n) s += `<line x1="${x(0) - 30}" x2="${x(0) + 8}" y1="${y(d[0].budget)}" y2="${y(d[0].budget)}" stroke="#000" stroke-width="2.25" stroke-dasharray="6 4"/>`;
-  s += `<path d="${line("budget")}" fill="none" stroke="#000" stroke-width="2.25" stroke-dasharray="6 4"/><path d="${line("actual")}" fill="none" stroke="#0B5786" stroke-width="3.5" stroke-linejoin="round"/>`;
-  s += `<text x="${x(n) + 12}" y="${ya + 5}" class="strong">Actual</text><text x="${x(n) + 12}" y="${yb + 5}">Budget</text>`;
-  s += d.map((p, i) => { const over = p.actual > p.budget;
-    return `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${monthName(p.month).slice(0, 3)}</text><circle cx="${x(i)}" cy="${y(p.actual)}" r="5" fill="${over ? "#C2571A" : "#0B5786"}" stroke="#fff" stroke-width="2"/><text x="${x(i)}" y="${y(p.actual) + (over ? -12 : 21)}" text-anchor="middle" class="strong">$${Math.round(p.actual / 100000)}K</text><rect x="${x(i) - 26}" y="0" width="52" height="${H}" fill="transparent"><title>${monthName(p.month)}: actual ${money(p.actual)}, budget ${money(p.budget)}</title></rect>`; }).join("");
+  if (Math.abs(ya - yb) < 20) { const mid = (ya + yb) / 2, up = ya <= yb ? -10 : 10; ya = mid + up; yb = mid - up; }
+  const peak = d.reduce((m, p, i) => p.actual > d[m].actual ? i : m, 0);
+  let s = `<line x1="0" x2="${x(n) + 8}" y1="${H - 24}" y2="${H - 24}" stroke="#000" stroke-width="1.5"/>`;
+  if (!n) s += `<line x1="${x(0) - 30}" x2="${x(0) + 6}" y1="${y(d[0].budget)}" y2="${y(d[0].budget)}" stroke="#000" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+  s += `<path d="${line("budget")}" fill="none" stroke="#000" stroke-width="1.5" stroke-dasharray="5 4"/><path d="${line("actual")}" fill="none" stroke="#0B5786" stroke-width="3" stroke-linejoin="round"/>`;
+  s += [...new Set([peak, n])].map(i => `<circle cx="${x(i)}" cy="${y(d[i].actual)}" r="4.5" fill="#0B5786"/>`).join("");
+  if (peak !== n) s += `<text x="${x(peak)}" y="${y(d[peak].actual) - 12}" text-anchor="middle" class="strong">${k(d[peak].actual)}</text>`;
+  s += `<text x="${x(n) + 12}" y="${ya + 5}">Actual ${k(d[n].actual)}</text><text x="${x(n) + 12}" y="${yb + 5}">Budget ${k(d[n].budget)}</text>`;
+  s += d.map((p, i) => `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${monthName(p.month).slice(0, 3)}</text><rect x="${x(i) - 26}" y="0" width="52" height="${H}" fill="transparent"><title>${monthName(p.month)}: actual ${money(p.actual)}, budget ${money(p.budget)}</title></rect>`).join("");
   svg.setAttribute("aria-label", d.map(p => `${monthName(p.month)} actual ${money(p.actual)}, budget ${money(p.budget)}`).join("; "));
   svg.innerHTML = s;
 }
