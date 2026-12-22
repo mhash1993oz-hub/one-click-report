@@ -1,13 +1,13 @@
 // Serves the demo at koalabots.com.au/one-click-report/.
 // The files come from one fixed commit, and each is checked against its fingerprint before it is sent.
 const BASE = "/one-click-report/";
-const SOURCE = "https://cdn.jsdelivr.net/gh/mhash1993oz-hub/one-click-report@450ad3d3ac14510bb2098c3e6580625251077f5b/web/";
+const SOURCE = "https://cdn.jsdelivr.net/gh/mhash1993oz-hub/one-click-report@876ceb3b6a9e95505fe9feaaefddeb8b6a9b45ec/web/";
 
 // File name: content type and SHA-256 fingerprint.
 const FILES = {
   "app.js": [
     "text/javascript; charset=utf-8",
-    "7c4c32403814e88f8a85a0dc32a83b8946ab63df9a2768e8aeefa5d560e55aa3"
+    "5f83ca40886e235f8c6fb8f200134f15dc0497094edee2cf0b6bab0b1fe7e856"
   ],
   "data/00.xlsx": [
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -145,13 +145,17 @@ const FILES = {
     "font/woff2",
     "3b646991d30055a93a4ecc499713d4347953a74a947ecab435ab72070cbdab0e"
   ],
+  "fonts/ibm-plex-sans-latin-500-normal.woff2": [
+    "font/woff2",
+    "0717336fb31fcdcde4b8deb3675bb4a0f7f6d484864afcd6751ac29975962203"
+  ],
   "fonts/ibm-plex-sans-latin-600-normal.woff2": [
     "font/woff2",
     "8960851d691c054ed38e259bdcf1a6190d157b4203ed5bb32c632a863fb8ec2f"
   ],
   "index.html": [
     "text/html; charset=utf-8",
-    "286e50aa4cddbe832f0021c2e837bc141db9ac7fac2218d66dcb904c51fe3bc8"
+    "558665a34050e6770ffbc05f6a9d632bdfe1c4d5f188a7baa397f990532f3c5c"
   ],
   "lib/sql-wasm-inline.js": [
     "text/javascript; charset=utf-8",
@@ -179,7 +183,7 @@ const FILES = {
   ],
   "sample-report.xlsx": [
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    "44ae163b074fad186d83391dff7d9ec4b8f3ca0bad877a8f99463cf997ad4e7e"
+    "6a7502a04738b6877306a7b02eed36171bb9b9ff9d6ceef4b19da98b8916b487"
   ],
   "steps.js": [
     "text/javascript; charset=utf-8",
@@ -187,7 +191,7 @@ const FILES = {
   ],
   "style.css": [
     "text/css; charset=utf-8",
-    "d03135e7b52819b88fe4397a5ef0842404ebe78f7e7ba4956bfd18b8f32332c9"
+    "81a78624e383fe57b397c0f17b54a04d20114d262aa30c32c6d95caa0e7ac3f8"
   ]
 };
 
