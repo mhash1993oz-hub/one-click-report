@@ -123,7 +123,7 @@ def write_report(db, path):
     ws.set_column(0, 0, 25); ws.set_column(1, 7, 16)
     ws.set_row(0, 34); ws.set_row(1, 20); ws.set_row(2, 8)
     ws.merge_range(0, 0, 0, 7, f"  Monthly cost report, {month_name(month)}", f(bold=True, font_size=18, font_color="#FFFFFF", bg_color=BLUE))
-    ws.merge_range(1, 0, 1, 7, f"  {h['finding']} {h['main_reason']}", f(bg_color=PANEL, bold=True))
+    ws.merge_range(1, 0, 1, 7, f"  {h['finding']} {h['main_reason']} {h['waiting']}", f(bg_color=PANEL, bold=True))
     ws.write_datetime(0, 9, first_of(month), f(num_format="mmm yyyy", font_color="#FFFFFF"))  # the month the formulas use
     M = "$J$1"
     start = first_of(plan[0]["month"])

@@ -75,12 +75,13 @@ FROM run, t, worst, why, waiting;
 CREATE VIEW headline AS
 SELECT h.*,
   'Cost is $' || printf('%,d', CAST(round(abs(over) / 100.0) AS INTEGER)) || CASE WHEN over > 0 THEN ' over' ELSE ' under' END || ' budget'
-  || CASE WHEN held_rows = 0 THEN '.' ELSE
-       ', before ' || held_rows || ' left out row' || CASE WHEN held_rows = 1 THEN '' ELSE 's' END
-       || ' worth $' || printf('%,d', CAST(round(held_cents / 100.0) AS INTEGER))
-       || CASE WHEN held_no_amount > 0 THEN ' (' || held_no_amount || ' with no amount yet)' ELSE '' END || '.' END AS finding,
+  || '.' AS finding,
   CASE WHEN worst_over > 0 THEN worst_site || ' is $' || printf('%,d', CAST(round(worst_over / 100.0) AS INTEGER))
-       || ' over, mostly ' || lower(worst_category) || '.' ELSE 'No site is over budget.' END AS main_reason
+       || ' over, mostly ' || lower(worst_category) || '.' ELSE 'No site is over budget.' END AS main_reason,
+  CASE WHEN held_rows = 0 THEN 'No rows are waiting for a person.' ELSE
+       held_rows || CASE WHEN held_rows = 1 THEN ' row' ELSE ' rows' END || ' worth $' || printf('%,d', CAST(round(held_cents / 100.0) AS INTEGER))
+       || CASE WHEN held_no_amount > 0 THEN ' (' || held_no_amount || ' with no amount yet)' ELSE '' END
+       || CASE WHEN held_rows = 1 THEN ' is' ELSE ' are' END || ' not counted until a person checks.' END AS waiting
 FROM headline_figures h;
 
 -- From the totals the sites wrote to the true cost: what each check was worth.

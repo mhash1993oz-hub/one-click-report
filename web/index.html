@@ -3,111 +3,151 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>One click cost report</title>
-<meta name="description" content="Press one button and watch six messy site spreadsheets become a finished monthly cost report.">
-<link rel="icon" href="data:,">
+<title>One click monthly report | Koalabots</title>
+<meta name="description" content="Koalabots turns the messy spreadsheets your team already sends into one finished, checked monthly report. See the result, then run it yourself.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header class="bar"><div class="wrap"><a class="brand" href="https://koalabots.com.au/">Koalabots</a><a href="https://koalabots.com.au/demo.html">All demos</a></div></header>
+<header class="bar"><div class="wrap">
+  <a class="brand" href="https://koalabots.com.au/"><img src="logo.svg" alt="" width="32" height="32">Koalabots</a>
+  <a class="more" href="https://koalabots.com.au/demo">All demos</a>
+  <a class="cta" href="#contact">Discuss a project</a>
+</div></header>
 
 <main>
 <section class="wrap hero">
-  <div class="pitch">
-    <h1><span>Six messy spreadsheets in.</span> <span>One finished report out.</span></h1>
-    <p>Each month, six work sites send their costs to the office. Every site sets out its file a different way, and someone spends hours fixing and joining them. Press the button and the report is built from those files in front of you.</p>
-    <div class="go">
-      <button id="run" type="button" disabled>Loading the files</button>
-      <label>Month <select id="month" disabled></select></label>
+  <div class="intro">
+    <h1>Your monthly report, finished in one click</h1>
+    <div>
+      <p>We take the spreadsheets your team already sends, however messy, and turn them into one report you can trust. Your sites don't change a thing.</p>
+      <p class="go"><a class="btn" href="#live">Run it yourself</a><a class="quiet" href="#offer">See what you get</a></p>
     </div>
-    <p id="status" class="small" role="status">The company, people and figures are all made up.</p>
   </div>
-  <div class="book" aria-label="The spreadsheets the sites sent">
-    <div class="tabs" id="files" role="tablist" aria-label="Site files"></div>
-    <div class="bookhead"><strong id="fname">Opening the files</strong><span id="quirk"></span></div>
-    <div class="grid" id="grid" tabindex="0"></div>
-    <div class="tabs sheets" id="sheets" role="tablist" aria-label="Sheets in this file"></div>
-    <p class="small key" id="key">Look through the six files. You can change any cell before you press the button.</p>
+  <div class="change">
+    <div class="from">
+      <h2 class="tag">What the sites send</h2>
+      <div id="cards"></div>
+    </div>
+    <div class="arrow" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M6 24h34M27 10l14 14-14 14" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+    <div class="to">
+      <h2 class="tag">What you open</h2>
+      <article class="paper" aria-labelledby="rtitle">
+        <div class="paperhead"><h3 id="rtitle"></h3><span>All amounts exclude GST (Goods and Services Tax)</span></div>
+        <p class="finding" id="finding"></p>
+        <p class="waiting" id="waiting"></p>
+        <dl class="kpis" id="kpis"></dl>
+        <div class="two">
+          <div><h4>Over or under budget by site</h4><div id="bars"></div></div>
+          <div><h4 id="ttitle"></h4><div class="keyrow"><span><i class="ln dash"></i>Budget</span><span><i class="ln"></i>Actual</span></div><svg id="trend" role="img"></svg></div>
+        </div>
+      </article>
+    </div>
   </div>
+  <p class="small">A demonstration. The company, suppliers and figures are all made up.</p>
 </section>
 
-<div id="after" hidden>
-  <section class="band">
-    <div class="wrap">
-      <ol class="steps" id="steps"></ol>
+<section class="band"><div class="wrap"><dl class="proof" id="proof"></dl></div></section>
+
+<section class="wrap">
+  <h2>How one messy row becomes a number you can trust</h2>
+  <p class="lead">This is one line from the Tuart file. Every one of the <span id="rowcount"></span> rows goes through the same four steps.</p>
+  <ol class="walk" id="walk"></ol>
+</section>
+
+<section class="wrap">
+  <h2 id="btitle"></h2>
+  <p class="lead" id="blead"></p>
+  <div class="bridge" id="bridge"></div>
+</section>
+
+<section class="wrap">
+  <h2 id="ctitle"></h2>
+  <p class="lead">The tool fixes what is certain and never guesses the rest. Each question comes with the exact row to look at. Press one to see it in the site's file.</p>
+  <div class="scroll"><table class="stack" id="todo"></table></div>
+</section>
+
+<section class="live" id="live"><div class="wrap">
+  <h2>Run it yourself</h2>
+  <p class="lead">These are the real Excel files. Change any cell, press the button, and the whole report is built again in your browser.</p>
+  <div class="bench">
+    <div class="panel">
+      <label for="month">Month</label>
+      <select id="month" disabled></select>
+      <button id="run" class="btn" type="button" disabled>Loading the files</button>
+      <p id="status" class="small" role="status">Nothing you type leaves your computer.</p>
+      <ol class="times" id="times" hidden></ol>
+      <div id="now" hidden><h3>The report now says</h3><p id="nowtext"></p><a href="#rtitle">See the full report</a></div>
     </div>
-  </section>
-
-  <section class="wrap">
-    <article class="paper" aria-labelledby="rtitle">
-      <div class="paperhead"><h2 id="rtitle"></h2><span id="rnote">All amounts exclude GST (Goods and Services Tax)</span></div>
-      <p class="finding" id="finding"></p>
-      <dl class="kpis" id="kpis"></dl>
-      <div class="two">
-        <div><h3>Over or under budget by site</h3><div id="bars"></div></div>
-        <div><h3 id="ttitle"></h3><div class="keyrow"><span><i class="ln dash"></i>Budget</span><span><i class="ln"></i>Actual</span></div><svg id="trend" role="img"></svg></div>
-      </div>
-      <h3>Where the difference comes from</h3>
-      <div class="scroll"><table id="heat"></table></div>
-    </article>
-  </section>
-
-  <section class="wrap">
-    <h2 id="btitle"></h2>
-    <p class="lead" id="blead"></p>
-    <div class="bridge" id="bridge"></div>
-  </section>
-
-  <section class="wrap">
-    <h2 id="ctitle"></h2>
-    <p class="lead">The tool fixes what is certain. Anything that needs judgement comes to a person, with the exact row to look at. Press a row to see it in the site file.</p>
-    <div class="scroll"><table class="stack" id="todo"></table></div>
-  </section>
-
-  <section class="wrap two wide">
+    <div class="book" aria-label="The spreadsheets the sites sent">
+      <div class="tabs" id="files" role="tablist" aria-label="Site files"></div>
+      <div class="bookhead"><strong id="fname">Opening the files</strong><span id="quirk"></span></div>
+      <div class="grid" id="grid" tabindex="0"></div>
+      <div class="tabs sheets" id="sheets" role="tablist" aria-label="Sheets in this file"></div>
+      <p class="small key" id="key">Press the button and each cell is shaded to show what was done to it.</p>
+    </div>
+  </div>
+  <div class="two wide">
     <div>
-      <h2>What it fixed for you</h2>
-      <p class="lead" id="fixlead"></p>
+      <h3 class="big">What it fixed</h3>
+      <p id="fixlead"></p>
       <div id="fixes"></div>
     </div>
     <div>
-      <h2>Was every row counted?</h2>
-      <p class="lead">Each file is checked against the total the site wrote at the bottom.</p>
+      <h3 class="big">Was every row counted?</h3>
+      <p>Each file is checked against the total the site wrote at the bottom.</p>
       <div class="scroll"><table id="checks"></table></div>
     </div>
-  </section>
-</div>
-
-<section class="deep">
-  <div class="wrap two wide">
-    <div>
-      <h2>What does your report cost now?</h2>
-      <p>Put in your own figures. These are only a starting example.</p>
-      <div class="calc">
-        <label for="hours">Hours each month</label><input id="hours" type="number" inputmode="decimal" min="0" max="500" step="0.5" value="8">
-        <label for="rate">Cost per hour ($)</label><input id="rate" type="number" inputmode="decimal" min="0" max="1000" step="1" value="55">
-      </div>
-      <p class="answer" id="answer" aria-live="polite"></p>
-    </div>
-    <div>
-      <h2>Have a report like this?</h2>
-      <p>Koalabots builds one click reports for Western Australian businesses, around the files you already have. Send a note about the report that takes you the longest.</p>
-      <p class="contact"><a href="mailto:info@koalabots.com.au">info@koalabots.com.au</a><a href="tel:+61488188867">0488 188 867</a></p>
-    </div>
   </div>
+</div></section>
+
+<section class="wrap" id="offer">
+  <h2>What you get</h2>
+  <div class="offer">
+    <ul>
+      <li><b>A finished Excel report.</b> Laid out the way your managers want it. Click any total to trace it back to the rows behind it.</li>
+      <li><b>One button.</b> Next month, drop in the new files and press it again.</li>
+      <li><b>A short list of questions.</b> Anything doubtful is shown to you and never hidden in a total.</li>
+      <li><b>Rules your team can edit.</b> New suppliers and categories go in a spreadsheet, with no code to touch.</li>
+      <li><b>Your data stays with you.</b> It runs on your own computer.</li>
+    </ul>
+    <figure><img src="excel-report.png" alt="The finished Excel report for November 2026, with a table by site, a table by category and two charts" width="1409" height="954"><figcaption id="download"><a href="sample-report.xlsx" download="Koalabots sample cost report.xlsx">Download this sample report</a> (Excel, made up data)</figcaption></figure>
+  </div>
+  <h3 class="big">How we work</h3>
+  <ol class="path">
+    <li><b>You send one month of files</b>and the report you make from them now.</li>
+    <li><b>We agree the scope and a fixed price</b>before any work starts.</li>
+    <li><b>We build it and prove it</b>against a month you already trust.</li>
+    <li><b>You press the button</b>and we show your team how it works.</li>
+  </ol>
 </section>
 
+<section class="deep" id="contact"><div class="wrap two wide">
+  <div>
+    <h2>Which report takes you the longest?</h2>
+    <p>Tell us about it. We'll tell you plainly whether one click can do it.</p>
+    <p class="contact"><a href="mailto:info@koalabots.com.au?subject=One%20click%20report">info@koalabots.com.au</a><a href="tel:+61488188867">0488 188 867</a></p>
+  </div>
+  <div>
+    <h3 class="big">What does it cost you now?</h3>
+    <div class="calc">
+      <label for="hours">Hours each month</label><input id="hours" type="number" inputmode="decimal" min="0" max="500" step="0.5" value="8">
+      <label for="rate">Cost per hour ($)</label><input id="rate" type="number" inputmode="decimal" min="0" max="1000" step="1" value="55">
+    </div>
+    <p class="answer" id="answer" aria-live="polite"></p>
+    <p class="faint">8 hours and $55 are only a starting example. Put in your own.</p>
+  </div>
+</div></section>
+
 <section class="wrap" id="how">
-  <h2>How it works</h2>
-  <p class="lead">The Excel files are read into one table, then four SQL (Structured Query Language, the standard language for asking questions of data) steps do the rest. This page and the desktop version run the same four files. The desktop version also saves the report as an Excel workbook.</p>
+  <h2>For the technical reader</h2>
+  <p class="lead">Every cell is loaded into one table, exactly as typed. Four SQL (Structured Query Language, the standard language for working with data) files then do all the work. The desktop tool and this page run the same four.</p>
   <div class="tabs code" id="stepTabs" role="tablist" aria-label="SQL steps"></div>
   <pre id="sql" tabindex="0"></pre>
 </section>
 </main>
 <footer><div class="wrap">Koalabots, Perth, Western Australia. Demonstration only, all data is made up.</div></footer>
 <script src="steps.js"></script>
-<script src="lib/xlsx.core.min.js"></script>
-<script src="lib/sql-wasm-inline.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

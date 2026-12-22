@@ -65,18 +65,19 @@ async function makeReport() {
     lap(); await pause(); t = performance.now();
     for (const step of STEPS) { db.exec(step.sql); lap(); }
     const all = sql => { const [res] = db.exec(sql); return res ? res.values.map(v => Object.fromEntries(res.columns.map((c, i) => [c, v[i]]))) : []; };
-    const out = {
-      h: all("SELECT * FROM headline")[0], sites: all("SELECT * FROM by_site ORDER BY over DESC"), cats: all("SELECT * FROM by_site_category"),
-      trend: all("SELECT month, sum(budget) AS budget, sum(actual) AS actual FROM month_costs WHERE job = (SELECT worst_job FROM headline) GROUP BY month"),
-      todo: all("SELECT c.* FROM to_check c, run WHERE month = report_month ORDER BY in_total DESC, site, row"),
-      fixes: all("SELECT * FROM fixes WHERE scope = 'month' ORDER BY place"), bridge: all("SELECT * FROM bridge ORDER BY place"),
-      checks: all("SELECT f.* FROM file_checks f JOIN run ON month = report_month ORDER BY job"),
-      judged: all("SELECT j.* FROM judged j JOIN run ON month = report_month"),
-      cols: all("SELECT * FROM columns_found"), total: all("SELECT count(*) AS n FROM costs")[0].n, months: all("SELECT DISTINCT month FROM site_files").map(r => r.month),
-    };
+    const out = Object.fromEntries(Object.entries(QUERIES).map(([name, sql]) => [name, all(sql)]));
+    const judged = all("SELECT j.* FROM judged j JOIN run ON month = report_month"), cols = all("SELECT * FROM columns_found");
     db.close();
-    draw(out, times);
-    $("status").textContent = `Done in ${(times.reduce((a, b) => a + b) / 1000).toFixed(2)} seconds on your device. The company, people and figures are all made up.`;
+    draw(out);
+    shade(judged, cols);
+    const sec = n => (n / 1000).toFixed(2) + " s", total = times.reduce((a, b) => a + b);
+    $("times").innerHTML = [[`Read ${FILES.length} Excel files`, times[0]], ["Match files, settings and budget", times[1]],
+      [`Clean ${out.count[0].n.toLocaleString("en-AU")} rows`, times[2]], ["Check every row", times[3]], ["Build the report", times[4]], ["Start to finish", total]]
+      .map(([what, n]) => `<li><span>${what}</span><b>${sec(n)}</b></li>`).join("");
+    $("speed").textContent = sec(total); $("speednote").textContent = "to build the whole report, measured on your device just now";
+    $("nowtext").textContent = ["finding", "main_reason", "waiting"].map(k => out.head[0][k]).join(" ");
+    $("times").hidden = $("now").hidden = false;
+    $("status").textContent = edits.size ? `Built with your ${edits.size === 1 ? "change" : edits.size + " changes"}. Reload the page to undo.` : "Done. The shaded cells show what was fixed.";
     button.textContent = "Make it again";
     return true;
   } catch (error) {
@@ -88,16 +89,11 @@ async function makeReport() {
 }
 
 // ---------- drawing the report ----------
-function draw(o, times) {
-  const { h } = o, sec = n => (n / 1000).toFixed(2) + " s", name = monthName(month);
-  $("after").hidden = false;
-  $("steps").innerHTML = [
-    [sec(times[0]), `Read ${FILES.length} Excel files`], [sec(times[1]), "Matched files, settings and budget"],
-    [sec(times[2]), `Cleaned ${o.total.toLocaleString("en-AU")} cost rows across ${new Set(o.months).size} months`],
-    [sec(times[3]), "Checked every row"], [sec(times.reduce((a, b) => a + b)), "Report ready, start to finish"],
-  ].map(([n, s]) => `<li><b>${n}</b>${s}</li>`).join("");
+function draw(o) {
+  const h = o.head[0], name = monthName(h.report_month);
   $("rtitle").textContent = `Monthly cost report, ${name}`;
   $("finding").textContent = `${h.finding} ${h.main_reason}`;
+  $("waiting").textContent = h.waiting;
   $("kpis").innerHTML = [["Budget", money(h.budget)], ["Actual", money(h.actual)], ["Difference", change(h.over)], ["Year to date difference", change(h.over_ytd)]]
     .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
 
@@ -109,16 +105,11 @@ function draw(o, times) {
   $("ttitle").textContent = `${h.worst_site}, cost each month`;
   lastTrend = o.trend; drawTrend();
 
-  const names = [...new Set(o.cats.map(c => c.category))], most = Math.max(...o.cats.map(c => Math.abs(c.over))) || 1;
-  const shade = v => `background:color-mix(in srgb,${v > 0 ? "var(--over)" : "var(--blue)"} ${Math.round(Math.abs(v) / most * 45)}%,#fff)`;
-  $("heat").innerHTML = `<thead><tr><th>Site</th>${names.map(n => `<th class="r">${esc(n)}</th>`).join("")}<th class="r">Difference</th></tr></thead><tbody>` +
-    o.sites.map(s => `<tr><th>${esc(s.site)}</th>${names.map(n => { const v = o.cats.find(c => c.job === s.job && c.category === n).over; return `<td class="r" style="${shade(v)}">${change(v)}</td>`; }).join("")}<td class="r">${change(s.over)}</td></tr>`).join("") +
-    `</tbody><tfoot><tr><th>All sites</th>${names.map(n => `<td class="r">${change(o.cats.filter(c => c.category === n).reduce((a, c) => a + c.over, 0))}</td>`).join("")}<td class="r">${change(h.over)}</td></tr></tfoot>`;
-
   // From the sites' own totals to the true figure
   const naive = o.bridge[0].cents, gap = naive - h.budget, side = v => `${money(Math.abs(v))} ${v > 0 ? "over" : "under"} budget`;
-  $("btitle").textContent = `Adding up the site totals would have been ${money(Math.abs(naive - h.actual))} out`;
-  $("blead").textContent = `The six files each end with a total. Add those up and ${name.split(" ")[0]} looks ${side(gap)}. The checked answer is ${side(h.over)}. This is where the difference went.`;
+  const caught = -(o.bridge[2].cents + o.bridge[3].cents), held = h.held_cents;
+  $("btitle").textContent = `${money(caught)} that should never have been counted`;
+  $("blead").textContent = `The six files each end with a total. Add those up and ${name.split(" ")[0]} looks ${side(gap)}. Most of that is GST and lines typed in twice. The checked answer is ${side(h.over)}${held ? `, with ${money(held)} still waiting for a person` : ""}.`;
   const floor = Math.min(naive, h.actual) * 0.9, top = Math.max(naive, h.actual) * 1.01, at = v => (v - floor) / (top - floor) * 100;
   let run = 0;
   $("bridge").innerHTML = o.bridge.map((b, i) => {
@@ -127,23 +118,30 @@ function draw(o, times) {
     return `<div class="b ${end ? "end" : ""}"><span>${esc(b.step)}</span><span class="t"><i style="left:${at(Math.min(from, to))}%;width:${Math.abs(at(to) - at(from))}%;background:${end ? "var(--blue)" : b.cents > 0 ? "var(--over)" : "#7FA9C2"}"></i></span><span class="v">${end ? money(b.cents) : change(b.cents)}</span></div>`;
   }).join("") + `<p class="small">Bars start at ${money(floor)}, not zero, so the smaller steps can be seen.</p>`;
 
-  $("ctitle").textContent = h.rows_to_check ? `${h.rows_to_check} rows need a person` : "Nothing needs a person this month";
+  $("ctitle").textContent = h.rows_to_check ? `${h.rows_to_check} questions only a person can answer` : "Nothing needs a person this month";
   $("todo").innerHTML = "<thead><tr><th>Question</th><th>What we know</th><th>Site</th><th>Supplier</th><th>In the total?</th><th class=\"r\">Amount</th></tr></thead><tbody>" +
     o.todo.map((r, i) => `<tr data-i="${i}"><td><button type="button">${esc(r.question)}</button></td><td>${esc(r.detail)}</td><td>${esc(r.site)}</td><td>${esc(r.supplier)}, ${esc(r.invoice)}</td><td><span class="pill ${r.in_total === "Counted" ? "" : "out"}">${esc(r.in_total)}</span></td><td class="r">${r.cents === null ? "" : money(r.cents)}</td></tr>`).join("") + "</tbody>";
   $("todo").onclick = e => { const tr = e.target.closest("tr[data-i]"); if (tr) show(o.todo[tr.dataset.i]); };
 
   const fixed = o.fixes.reduce((a, f) => a + f.n, 0), max = Math.max(...o.fixes.map(f => f.n), 1);
-  $("fixlead").textContent = `${fixed.toLocaleString("en-AU")} fixes in the ${name.split(" ")[0]} files, counted as it ran. Someone doing this by hand would make each one.`;
+  $("fixlead").textContent = `${fixed.toLocaleString("en-AU")} fixes in the ${name.split(" ")[0]} files, counted by the tool as it ran.`;
   $("fixes").innerHTML = o.fixes.map(f => `<div class="fx"><span>${esc(f.fix)}</span><b>${f.n}</b><i style="width:${f.n / max * 100}%"></i></div>`).join("");
   $("checks").innerHTML = "<thead><tr><th>Site</th><th class=\"r\">Rows read</th><th class=\"r\">Used</th><th class=\"r\">Twice</th><th class=\"r\">Left out</th><th>Site total</th></tr></thead><tbody>" +
     o.checks.map(c => `<tr><th>${esc(c.site)}</th><td class="r">${c.rows_read ?? 0}</td><td class="r">${c.rows_included ?? 0}</td><td class="r">${c.rows_duplicate ?? 0}</td><td class="r">${c.rows_held ?? 0}</td><td class="${c.result === "Agrees" ? "good" : "bad"}">${c.result === "Site total is wrong" ? `Out by ${money(Math.abs(c.gap_cents))}` : esc(c.result)}</td></tr>`).join("") + "</tbody>";
 
-  // Shade the site files with what happened to each row and cell
+  $("proof").innerHTML = [[money(caught), "of GST and double entries caught before they reached the total"], [fixed.toLocaleString("en-AU"), "fixes made in the six files for the month"],
+    [h.rows_to_check, "rows held up for a person, each with its file and row number"], ["About 1 s", "to build the whole report, once the files are in", "speed"]]
+    .map(([n, what, id]) => `<div><dt${id ? ` id="${id}note"` : ""}>${what}</dt><dd${id ? ` id="${id}"` : ""}>${n}</dd></div>`).join("");
+  $("rowcount").textContent = o.count[0].n.toLocaleString("en-AU");
+}
+
+// Shade the site files with what happened to each row and cell
+function shade(judged, cols) {
   marks = { rows: new Map(), cells: new Set() };
-  for (const j of o.judged) {
+  for (const j of judged) {
     const at = `${j.file}|${j.sheet}|${j.row}`;
     if (j.status !== "included") marks.rows.set(at, j.status === "held" ? "held" : "dup");
-    const field = f => o.cols.find(c => c.file === j.file && c.sheet === j.sheet && c.field === f)?.col;
+    const field = f => cols.find(c => c.file === j.file && c.sheet === j.sheet && c.field === f)?.col;
     const mark = (f, yes) => yes && marks.cells.add(`${at}|${field(f)}`);
     mark("date", j.date && j.date_raw !== j.date);
     mark("supplier", j.supplier_known && j.supplier_raw !== j.supplier);
@@ -156,8 +154,8 @@ function draw(o, times) {
 
 let lastTrend = null;
 function drawTrend() {
-  if (!lastTrend || $("after").hidden) return;
-  const svg = $("trend"), W = svg.clientWidth || 400, H = 236, L = 48, R = 12, T = 12, B = 28, d = lastTrend;
+  if (!lastTrend) return;
+  const svg = $("trend"), W = svg.clientWidth || 400, H = 206, L = 48, R = 12, T = 12, B = 28, d = lastTrend;
   const v = d.flatMap(p => [p.budget, p.actual]), step = 2500000, lo = Math.floor(Math.min(...v) / step) * step, hi = Math.max(Math.ceil(Math.max(...v) / step) * step, lo + step);
   const x = i => d.length < 2 ? (L + W - R) / 2 : L + 14 + i * (W - L - R - 28) / (d.length - 1), y = c => T + (hi - c) / (hi - lo) * (H - T - B);
   const line = k => d.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(p[k]).toFixed(1)}`).join("");
@@ -167,6 +165,23 @@ function drawTrend() {
   s += d.map((p, i) => `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${monthName(p.month).slice(0, 3)}</text><circle cx="${x(i)}" cy="${y(p.actual)}" r="4.5" fill="#C2571A" stroke="#fff" stroke-width="2"/><rect x="${x(i) - 26}" y="0" width="52" height="${H}" fill="transparent"><title>${monthName(p.month)}: actual ${money(p.actual)}, budget ${money(p.budget)}</title></rect>`).join("");
   svg.setAttribute("aria-label", d.map(p => `${monthName(p.month)} actual ${money(p.actual)}, budget ${money(p.budget)}`).join("; "));
   svg.innerHTML = s;
+}
+
+// ---------- the messy cards and the one row story ----------
+const dmy = iso => `${+iso.slice(8)}/${+iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+const asTyped = v => typeof v === "string" && /^\d{4}-\d\d-\d\d$/.test(v) ? dmy(v) : String(v);
+const amount = v => typeof v === "number" ? v.toLocaleString("en-AU", { minimumFractionDigits: 2 }) : v;
+function drawIntro(s) {
+  const tilt = ["-0.9deg", "0.6deg", "-0.4deg", "0.9deg", "-0.6deg", "0.5deg"];
+  $("cards").innerHTML = Object.values(s.samples).map((rows, i) => `<div class="card" style="--tilt:${tilt[i]}"><b>${esc(rows[0].file.split("/")[1])}</b>` +
+    rows.map(r => `<span><i>${esc(asTyped(r.date_raw))}</i><i>${esc(r.supplier_raw)}</i><i>${esc(amount(r.amount_raw))}</i></span>`).join("") + "</div>").join("");
+  const r = s.story, cell = s.cats.find(c => c.job === r.job && c.category === r.category);
+  const list = pairs => `<dl>${pairs.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`;
+  $("walk").innerHTML = `
+    <li class="raw"><h3>Read</h3><p>Copied exactly as typed, so you can always go back to it.</p>${list([["Date", r.date_raw], ["Supplier", r.supplier_raw], ["Category", r.category_raw], ["Amount", r.amount_raw]])}</li>
+    <li class="clean"><h3>Clean</h3><p>One date style, one name per supplier, real numbers without GST.</p>${list([["Date", `${+r.date.slice(8)} ${monthName(r.date.slice(0, 7))}`], ["Supplier", r.supplier], ["Category", r.category], ["Amount", "$" + amount(r.cents / 100)]])}</li>
+    <li><h3>Check</h3><p>Each row is tested before it counts. Doubtful ones go to a person.</p><ul><li>The date is in this month</li><li>The category is known</li><li>It is not typed in twice</li><li>The amount is a normal size</li><li>Included</li></ul></li>
+    <li><h3>Report</h3><p>It joins the other rows in one figure on the report.</p><div class="sum"><b>${money(cell.actual)}</b><span>${esc(r.category)} at ${esc(r.site)}, from ${r.peers} rows. That is ${money(Math.abs(cell.over))} ${cell.over > 0 ? "over" : "under"} budget.</span><div class="vs"><span>Budget</span><i class="plan" style="width:${cell.budget / Math.max(cell.budget, cell.actual) * 100}%"></i><b>${money(cell.budget)}</b><span>Actual</span><i style="width:${cell.actual / Math.max(cell.budget, cell.actual) * 100}%"></i><b>${money(cell.actual)}</b></div></div></li>`;
 }
 
 // ---------- the spreadsheet viewer ----------
@@ -202,6 +217,7 @@ function drawGrid(look) {
   $("grid").scrollTop = top; $("grid").scrollLeft = left;
 }
 function show(row) {
+  if (!books.size) return;
   pick(row.file, row.sheet); drawGrid(row.row);
   const tr = $("row" + row.row);
   $("grid").scrollTop = tr.offsetTop - 120; $("grid").scrollLeft = 0;
@@ -238,8 +254,13 @@ code(STEPS[1].name);
 const sizes = new ResizeObserver(drawTrend); sizes.observe($("trend"));
 
 // ---------- start ----------
+month = SNAPSHOT.head[0].report_month;
+draw(SNAPSHOT); drawIntro(SNAPSHOT);
+
+const script = src => new Promise((done, fail) => { const s = document.createElement("script"); s.src = src; s.onload = done; s.onerror = () => fail(new Error(src)); document.body.append(s); });
 (async () => {
   try {
+    await Promise.all([script("lib/xlsx.core.min.js"), script("lib/sql-wasm-inline.js")]);
     await Promise.all(FILES.map(async f => {
       const res = await fetch(f.path);
       if (!res.ok) throw new Error(f.path + " " + res.status);
@@ -251,8 +272,8 @@ const sizes = new ResizeObserver(drawTrend); sizes.observe($("trend"));
     $("month").innerHTML = months.map(m => `<option value="${m}">${monthName(m)}</option>`).join("");
     const first = () => pick(monthFiles().find(f => siteWord(f.name) === "tuart").name);
     first();
-    $("month").onchange = async () => { month = $("month").value; const ran = marks !== null; marks = null; first(); if (ran) await makeReport(); };
-    $("run").onclick = async () => { if (await makeReport()) $("steps").closest("section").scrollIntoView({ block: "start" }); };
+    $("month").onchange = async () => { month = $("month").value; marks = null; first(); await makeReport(); };
+    $("run").onclick = makeReport;
     $("month").disabled = $("run").disabled = false;
     $("run").textContent = "Make the report";
   } catch (error) {

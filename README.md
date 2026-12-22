@@ -6,9 +6,9 @@ Six work sites each send a cost spreadsheet every month, and each one is set out
 
 **[Try the live demonstration](https://koalabots.com.au/one-click-report/)**. It reads the same Excel files and runs the same SQL in your browser.
 
-![One of the six site files, with the cells the tool fixed shaded](docs/before.png)
+![Six messy site files on the left, the finished report for November 2026 on the right](docs/after.png)
 
-![The finished report for November 2026](docs/after.png)
+![One of the six site files, with the cells the tool fixed shaded](docs/before.png)
 
 ## What it does
 
