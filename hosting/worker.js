@@ -1,7 +1,7 @@
 // Serves the demo at koalabots.com.au/one-click-report/.
 // The files come from one fixed commit, and each is checked against its fingerprint before it is sent.
 const BASE = "/one-click-report/";
-const SOURCE = "https://cdn.jsdelivr.net/gh/mhash1993oz-hub/one-click-report@34a723b76789011cab146c94c07fa7f8f22d98b8/web/";
+const SOURCE = "https://cdn.jsdelivr.net/gh/mhash1993oz-hub/one-click-report@f567ef04c2edaa75c854de43ff9448150ce82825/web/";
 
 // File name: content type and SHA-256 fingerprint.
 const FILES = {
