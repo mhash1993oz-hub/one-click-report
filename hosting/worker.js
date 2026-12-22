@@ -1,7 +1,7 @@
 // Serves the demo at koalabots.com.au/one-click-report/.
 // The files come from one fixed commit, and each is checked against its fingerprint before it is sent.
 const BASE = "/one-click-report/";
-const SOURCE = "https://cdn.jsdelivr.net/gh/mhash1993oz-hub/one-click-report@876ceb3b6a9e95505fe9feaaefddeb8b6a9b45ec/web/";
+const SOURCE = "https://cdn.jsdelivr.net/gh/mhash1993oz-hub/one-click-report@073e5792a52b95e6eeb2961f003678bf660ad3dd/web/";
 
 // File name: content type and SHA-256 fingerprint.
 const FILES = {
@@ -155,7 +155,7 @@ const FILES = {
   ],
   "index.html": [
     "text/html; charset=utf-8",
-    "558665a34050e6770ffbc05f6a9d632bdfe1c4d5f188a7baa397f990532f3c5c"
+    "6acc96ccb3eadfef630c46dec2ea6d9ad353a02f4a96f7dd878c21bfcdfdf5ca"
   ],
   "lib/sql-wasm-inline.js": [
     "text/javascript; charset=utf-8",
@@ -183,7 +183,7 @@ const FILES = {
   ],
   "sample-report.xlsx": [
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    "6a7502a04738b6877306a7b02eed36171bb9b9ff9d6ceef4b19da98b8916b487"
+    "f363fbe2a6152a5a99d87af64bfa7307cee7a2c50e779387665f15ead487e4aa"
   ],
   "steps.js": [
     "text/javascript; charset=utf-8",
@@ -191,7 +191,7 @@ const FILES = {
   ],
   "style.css": [
     "text/css; charset=utf-8",
-    "81a78624e383fe57b397c0f17b54a04d20114d262aa30c32c6d95caa0e7ac3f8"
+    "a1a109f97b1329deb856d8363d39834d2bfab4b53bc67b298e2a038ee0f428e9"
   ]
 };
 
