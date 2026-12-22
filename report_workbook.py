@@ -145,7 +145,7 @@ def write_report(db, path):
         put(r, 1, f"=SUMIFS({B['amount']},{B['month']},{M},{B['site']},$A{n})", s["budget"] / 100, num_format=MONEY, **row_line)
         put(r, 2, f'=SUMIFS({D["amount"]},{D["month"]},{M},{D["site"]},$A{n},{D["status"]},"Included")', s["actual"] / 100, num_format=MONEY, **row_line)
         put(r, 3, f"=C{n}-B{n}", s["over"] / 100, num_format=CHANGE, **row_line)
-        put(r, 4, f"=IF(B{n}=0,0,D{n}/B{n})", s["over"] / s["budget"] if s["budget"] else 0, num_format="+0.0%;-0.0%;0.0%", **row_line)
+        put(r, 4, f"=IF(B{n}=0,0,ROUND(D{n}/B{n},3))", round(s["over"] / s["budget"], 3) if s["budget"] else 0, num_format="+0.0%;-0.0%;0.0%", **row_line)
         put(r, 5, f'=SUMIFS({B["amount"]},{B["month"]},">="&{S},{B["month"]},"<="&{M},{B["site"]},$A{n})', s["budget_ytd"] / 100, num_format=MONEY, **row_line)
         put(r, 6, f'=SUMIFS({D["amount"]},{D["month"]},">="&{S},{D["month"]},"<="&{M},{D["site"]},$A{n},{D["status"]},"Included")', s["actual_ytd"] / 100, num_format=MONEY, **row_line)
         put(r, 7, f"=G{n}-F{n}", s["over_ytd"] / 100, num_format=CHANGE, **row_line)
@@ -156,7 +156,7 @@ def write_report(db, path):
     for c, key in [(1, "budget"), (2, "actual"), (3, "over"), (5, "budget_ytd"), (6, "actual_ytd"), (7, "over_ytd")]:
         col = xl_col_to_name(c)
         put(r, c, f"=SUM({col}{first}:{col}{end})", h[key] / 100, num_format=CHANGE if c in (3, 7) else MONEY, **strong)
-    put(r, 4, f"=IF(B{r+1}=0,0,D{r+1}/B{r+1})", h["over"] / h["budget"], num_format="+0.0%;-0.0%;0.0%", **strong)
+    put(r, 4, f"=IF(B{r+1}=0,0,ROUND(D{r+1}/B{r+1},3))", round(h["over"] / h["budget"], 3), num_format="+0.0%;-0.0%;0.0%", **strong)
 
     r = end + 2
     ws.write(r, 0, "Difference from budget by category", f(bold=True, font_size=12, font_color=BLUE))
@@ -228,7 +228,7 @@ def write_report(db, path):
         chart.set_chartarea({"border": {"none": True}, "fill": {"color": "#FFFFFF"}})
         chart.set_size({"width": width, "height": 270})
         ws.insert_chart(at, col, chart, {"x_offset": 2 if col == 0 else 0, "y_offset": 4})
-    ws.set_landscape(); ws.set_paper(9); ws.fit_to_pages(1, 1); ws.set_margins(0.4, 0.4, 0.4, 0.4)
+    ws.set_landscape(); ws.set_paper(9); ws.fit_to_pages(1, 1); ws.set_margins(0.4, 0.4, 0.4, 0.75)
     ws.print_area(0, 0, at + 14, 7)
     ws.set_footer("&L&9All amounts exclude GST&R&9Page &P")
     ws.activate()
