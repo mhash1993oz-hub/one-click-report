@@ -1,13 +1,13 @@
 // Serves the demo at koalabots.com.au/one-click-report/.
 // The files come from one fixed commit, and each is checked against its fingerprint before it is sent.
 const BASE = "/one-click-report/";
-const SOURCE = "https://cdn.jsdelivr.net/gh/mhash1993oz-hub/one-click-report@befc417c3536dc99c9e00debd225cda27c0b48cd/web/";
+const SOURCE = "https://cdn.jsdelivr.net/gh/mhash1993oz-hub/one-click-report@73bf19d9827c5c62565b669a9c6f8983a587de96/web/";
 
 // File name: content type and SHA-256 fingerprint.
 const FILES = {
   "app.js": [
     "text/javascript; charset=utf-8",
-    "87eba8e9efda3b8f5fc3d3c13d6bbf16f9cee3a40bd72de6d7dd78a5611a0e26"
+    "b08cfdea56ef4fa61c364a571cad6a0d6950825763ec63c1eb76efb9ff7b9c45"
   ],
   "data/00.xlsx": [
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -137,10 +137,6 @@ const FILES = {
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     "e1398089e7a595901dd5d83581f542060449c3854a5ef5cf008a0c87392d5b6f"
   ],
-  "excel-report.svg": [
-    "image/svg+xml",
-    "918b4a344a48645b88756934432b3875d09a18af07b6ecdbc8fccd3e45fb6473"
-  ],
   "favicon.svg": [
     "image/svg+xml",
     "893cb2fbeaac36acf45df690b32f13d06dcc55965ce6c862926f00fe7f1bf5fb"
@@ -155,7 +151,7 @@ const FILES = {
   ],
   "index.html": [
     "text/html; charset=utf-8",
-    "3b2b90faa8b52e17e4348923a1825502d2110f7a765fdf443e38eff287b5b4ba"
+    "286e50aa4cddbe832f0021c2e837bc141db9ac7fac2218d66dcb904c51fe3bc8"
   ],
   "lib/sql-wasm-inline.js": [
     "text/javascript; charset=utf-8",
@@ -183,7 +179,7 @@ const FILES = {
   ],
   "sample-report.xlsx": [
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-    "50aaa2647414b2e0f0ecc01969b59c786b3dddefc972b305ffb71d568891ff8f"
+    "9d94a21c1dc59f9cec2b660bf85cfea546d3143721956ce84c52d2f54cd00f63"
   ],
   "steps.js": [
     "text/javascript; charset=utf-8",
@@ -191,7 +187,7 @@ const FILES = {
   ],
   "style.css": [
     "text/css; charset=utf-8",
-    "0b9977d6958ca3ccb75beec41658e0134d0b760d78bcf3a39443d62bd950cd0c"
+    "0a4cd733cf66812306965613ed834ec5f893656988b071b8d3032998fb98ef18"
   ]
 };
 
