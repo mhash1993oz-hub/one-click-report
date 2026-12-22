@@ -180,6 +180,11 @@ def write_report(db, path):
     for i, (text, n) in enumerate([("Rows read", h["rows_read"]), ("Rows to check", h["rows_to_check"]), ("Files to check", bad)]):
         ws.write(grid + i, 6, "   " + text, f(font_color=GREY)); ws.write(grid + i, 7, n, f(bold=True))
 
+    # What the colours in the table mean
+    for i, (text, colour) in enumerate([("Under budget", "#8FB9D3"), ("Over budget", "#EDA679")], 4):
+        ws.write(grid + i, 6, "   " + text, f()); ws.write_blank(grid + i, 7, None, f(bg_color=colour))
+    ws.merge_range(grid - 2, 3, grid - 2, 5, "Darker means further from budget", f(align="right"))
+
     # ---- charts, fed by the Chart data sheet ----
     work.write(0, 0, "Figures behind the two charts", f(bold=True, font_size=14, font_color=BLUE))
     for c, text in enumerate(["Site", "Over budget", "Under budget"]):
