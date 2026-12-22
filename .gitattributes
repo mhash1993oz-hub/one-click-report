@@ -2,3 +2,4 @@
 *.bat text eol=crlf
 *.xlsx binary
 *.woff2 binary
+web/** -text
