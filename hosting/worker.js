@@ -1,13 +1,13 @@
 // Serves the demo at koalabots.com.au/one-click-report/.
 // The files come from one fixed commit, and each is checked against its fingerprint before it is sent.
 const BASE = "/one-click-report/";
-const SOURCE = "https://cdn.jsdelivr.net/gh/mhash1993oz-hub/one-click-report@f567ef04c2edaa75c854de43ff9448150ce82825/web/";
+const SOURCE = "https://cdn.jsdelivr.net/gh/mhash1993oz-hub/one-click-report@90fd3b59a8143ac71e407060be94783644695fd1/web/";
 
 // File name: content type and SHA-256 fingerprint.
 const FILES = {
   "app.js": [
     "text/javascript; charset=utf-8",
-    "1f175082482fb1bd88b9016699a17cd8f8d541708d600cde85bdad30612d138f"
+    "e9c06f33aeb7b95ac31177bfeae90b721d811c368e22d5788aae923307d771db"
   ],
   "data/00.xlsx": [
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -137,6 +137,14 @@ const FILES = {
     "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     "e1398089e7a595901dd5d83581f542060449c3854a5ef5cf008a0c87392d5b6f"
   ],
+  "excel-report.png": [
+    "image/png",
+    "ae00eeeb3182fe42dda4fe4f0dbe510d1268bbbf7feed11ac0e305d27cbcb970"
+  ],
+  "favicon.svg": [
+    "image/svg+xml",
+    "893cb2fbeaac36acf45df690b32f13d06dcc55965ce6c862926f00fe7f1bf5fb"
+  ],
   "fonts/ibm-plex-sans-latin-400-normal.woff2": [
     "font/woff2",
     "3b646991d30055a93a4ecc499713d4347953a74a947ecab435ab72070cbdab0e"
@@ -147,7 +155,7 @@ const FILES = {
   ],
   "index.html": [
     "text/html; charset=utf-8",
-    "0c5936336eeb175b849692da7a097d8beba6be771159a1b4beb809dd6a191b95"
+    "9c5cfa0cf5d94600924a2262c80b7c4ba738a5de7751a23cf1cda45f118c7c24"
   ],
   "lib/sql-wasm-inline.js": [
     "text/javascript; charset=utf-8",
@@ -169,13 +177,21 @@ const FILES = {
     "text/plain; charset=utf-8",
     "60a3f6e4d7b29b4321359e683b36cf198d24f58e24582070f56e6fa89d5ee2be"
   ],
+  "logo.svg": [
+    "image/svg+xml",
+    "45a44272a298bd4e005d62900be465adf91835fd29d31f465e0dfd5a1e84933b"
+  ],
+  "sample-report.xlsx": [
+    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "af832552c27af0ad73e0d6cd6eb65409d4c1876643cfba97f0580c5a26d763b5"
+  ],
   "steps.js": [
     "text/javascript; charset=utf-8",
-    "04ea83d2ca650e68cf9b8e8571c474f5b3da636b1574d583396cdb8dbd2c64a3"
+    "3373753074813cb7c8d81e986a6dc3cdcfe73d02a42b556df5779a19bd839af2"
   ],
   "style.css": [
     "text/css; charset=utf-8",
-    "f60fd4aac59dc1e0adbc38220ba54a1cb2ccdff8e98b808dbc4146c0f8aba480"
+    "a154382c8ad2a1dda89c531bad0fe733940a17979bdb6c89a9197d90ee3fd02d"
   ]
 };
 
