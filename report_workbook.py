@@ -202,27 +202,27 @@ def write_report(db, path):
                                f(num_format=MONEY), sum(p[key] for p in worst if p["month"] == m) / 100)
     work.set_column(0, 2, 22)
 
-    font = {"name": "Arial", "size": 9, "color": GREY}
-    title = lambda text: {"name": text, "overlay": False, "name_font": {"name": "Arial", "size": 11, "bold": True, "color": BLUE}}
+    font = {"name": "Arial", "size": 10, "bold": True, "color": INK}  # thin black type looks grey on a screen
+    title = lambda text: {"name": text, "overlay": False, "name_font": {"name": "Arial", "size": 12, "bold": True, "color": INK}}
     bars = wb.add_chart({"type": "bar"})
     for c, colour, only in [(1, ORANGE, "+$#,##0;;"), (2, BLUE, ";-$#,##0;")]:
         bars.add_series({"name": ["Chart data", 2, c], "categories": ["Chart data", 3, 0, 2 + len(sites), 0],
                          "values": ["Chart data", 3, c, 2 + len(sites), c], "fill": {"color": colour}, "gap": 50, "overlap": 100,
                          "data_labels": {"value": True, "position": "outside_end", "num_format": only, "font": font}})
     bars.set_title(title("Over (+) or under (-) budget this month"))
-    bars.set_y_axis({"reverse": True, "label_position": "low", "num_font": font, "line": {"color": GREY}, "major_tick_mark": "none"})
+    bars.set_y_axis({"reverse": True, "label_position": "low", "num_font": font, "line": {"color": INK, "width": 1.75}, "major_tick_mark": "none"})
     reach = max(abs(s["over"]) for s in sites) / 100 * 1.45  # room for the labels at both ends
     bars.set_x_axis({"visible": False, "major_gridlines": {"visible": False}, "min": -reach, "max": reach})
     bars.set_legend({"none": True})
     trend = wb.add_chart({"type": "line"})
     for c, colour, dash in [(1, INK, "dash"), (2, BLUE, "solid")]:
         trend.add_series({"name": ["Chart data", t, c], "categories": ["Chart data", t + 1, 0, t + len(months), 0],
-                          "values": ["Chart data", t + 1, c, t + len(months), c], "line": {"color": colour, "width": 1.25 if c == 1 else 3, "dash_type": dash}})
+                          "values": ["Chart data", t + 1, c, t + len(months), c], "line": {"color": colour, "width": 2.25 if c == 1 else 3.5, "dash_type": dash}})
     trend.set_legend({"position": "bottom", "font": font})
     trend.set_title(title(f"{h['worst_site']}, cost each month"))
-    trend.set_x_axis({"num_font": font, "line": {"color": GREY}})
+    trend.set_x_axis({"num_font": font, "line": {"color": INK, "width": 1.75}})
     low = min(min(p) for p in [(sum(q[k] for q in worst if q["month"] == m) / 100 for k in ("budget", "actual")) for m in months])
-    trend.set_y_axis({"num_format": '$#,##0,"K"', "num_font": font, "min": int(low * 0.9 / 50000) * 50000, "major_gridlines": {"visible": False}, "line": {"color": INK}})
+    trend.set_y_axis({"num_format": '$#,##0,"K"', "num_font": font, "min": int(low * 0.9 / 50000) * 50000, "major_gridlines": {"visible": False}, "line": {"color": INK, "width": 1.75}})
     at = grid + len(sites) + 1
     for chart, col, width in [(bars, 0, 515), (trend, 4, 462)]:
         chart.set_chartarea({"border": {"none": True}, "fill": {"color": "#FFFFFF"}})

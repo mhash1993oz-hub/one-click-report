@@ -178,9 +178,9 @@ function drawTrend() {
   const line = k => d.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(p[k]).toFixed(1)}`).join("");
   let ya = y(d[n].actual), yb = y(d[n].budget);
   if (Math.abs(ya - yb) < 18) { const mid = (ya + yb) / 2, up = ya <= yb ? -9 : 9; ya = mid + up; yb = mid - up; }
-  let s = `<line x1="0" x2="${W}" y1="${H - 24}" y2="${H - 24}" stroke="#000"/>`;
-  if (!n) s += `<line x1="${x(0) - 30}" x2="${x(0) + 8}" y1="${y(d[0].budget)}" y2="${y(d[0].budget)}" stroke="#000" stroke-width="1.5" stroke-dasharray="5 4"/>`;
-  s += `<path d="${line("budget")}" fill="none" stroke="#000" stroke-width="1.5" stroke-dasharray="5 4"/><path d="${line("actual")}" fill="none" stroke="#0B5786" stroke-width="3" stroke-linejoin="round"/>`;
+  let s = `<line x1="0" x2="${W}" y1="${H - 24}" y2="${H - 24}" stroke="#000" stroke-width="2"/>`;
+  if (!n) s += `<line x1="${x(0) - 30}" x2="${x(0) + 8}" y1="${y(d[0].budget)}" y2="${y(d[0].budget)}" stroke="#000" stroke-width="2.25" stroke-dasharray="6 4"/>`;
+  s += `<path d="${line("budget")}" fill="none" stroke="#000" stroke-width="2.25" stroke-dasharray="6 4"/><path d="${line("actual")}" fill="none" stroke="#0B5786" stroke-width="3.5" stroke-linejoin="round"/>`;
   s += `<text x="${x(n) + 12}" y="${ya + 5}" class="strong">Actual</text><text x="${x(n) + 12}" y="${yb + 5}">Budget</text>`;
   s += d.map((p, i) => { const over = p.actual > p.budget;
     return `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${monthName(p.month).slice(0, 3)}</text><circle cx="${x(i)}" cy="${y(p.actual)}" r="5" fill="${over ? "#C2571A" : "#0B5786"}" stroke="#fff" stroke-width="2"/><text x="${x(i)}" y="${y(p.actual) + (over ? -12 : 21)}" text-anchor="middle" class="strong">$${Math.round(p.actual / 100000)}K</text><rect x="${x(i) - 26}" y="0" width="52" height="${H}" fill="transparent"><title>${monthName(p.month)}: actual ${money(p.actual)}, budget ${money(p.budget)}</title></rect>`; }).join("");
