@@ -4,23 +4,35 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>One click monthly report | Koalabots</title>
-<meta name="description" content="Koalabots turns the messy spreadsheets your team already sends into one finished, checked monthly report. See the result, then run it yourself.">
+<meta name="description" content="Six messy spreadsheets go in and one finished, checked Excel report comes out. See the result, then run it yourself in your browser.">
+<link rel="canonical" href="https://koalabots.com.au/one-click-report/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Koalabots">
+<meta property="og:title" content="Your monthly report, finished in one click">
+<meta property="og:description" content="Six messy spreadsheets go in. One finished, checked Excel report comes out. A demonstration with made up data.">
+<meta property="og:url" content="https://koalabots.com.au/one-click-report/">
+<meta property="og:image" content="https://koalabots.com.au/one-click-report/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Six messy site spreadsheets on the left and one finished cost report on the right">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header class="bar"><div class="wrap">
-  <a class="brand" href="https://koalabots.com.au/"><img src="logo.svg" alt="" width="32" height="32">Koalabots</a>
+  <a class="brand" href="https://koalabots.com.au/"><img src="logo.svg" alt="" width="37" height="26">Koalabots</a>
   <a class="more" href="https://koalabots.com.au/demo">All demos</a>
-  <a class="cta" href="#contact">Discuss a project</a>
+  <a class="cta" href="https://koalabots.com.au/#enquiry">Discuss a project</a>
 </div></header>
 
 <main>
+<noscript><p class="wrap">This demonstration builds the report in your browser, so it needs JavaScript (the language web pages run) turned on.</p></noscript>
 <section class="wrap hero">
   <div class="intro">
     <h1>Your monthly report, finished in one click</h1>
     <div>
-      <p>Many teams still build their monthly report by copying from other people's spreadsheets. We build you a button that does it and checks every line. Nobody has to change their spreadsheet.</p>
+      <p>Many teams still build their monthly report by copying from other people's spreadsheets. I build you a button that does it and checks every line. Nobody has to change their spreadsheet.</p>
       <p class="go"><a class="btn" href="#live">Run it yourself</a><a class="quiet" href="#offer">See what you get</a></p>
     </div>
   </div>
@@ -28,6 +40,7 @@
     <div class="from">
       <h2 class="tag">What comes in<span>Six work sites, six different layouts</span></h2>
       <div id="cards"></div>
+      <p class="small phone">And three more, all different.</p>
     </div>
     <div class="arrow" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M6 24h34M27 10l14 14-14 14" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
     <div class="to">
@@ -38,7 +51,7 @@
         <p class="waiting" id="waiting"></p>
         <dl class="kpis" id="kpis"></dl>
         <div class="two">
-          <div><h4>Over or under budget by site</h4><div id="bars"></div></div>
+          <div><div class="keyed"><h4 id="stitle"></h4><p class="key"><span><i class="o"></i>Over</span><span><i class="u"></i>Under</span></p></div><div id="bars"></div></div>
           <div><h4 id="ttitle"></h4><svg id="trend" role="img"></svg></div>
         </div>
       </article>
@@ -55,9 +68,9 @@
     <figure><div class="page">
       <h3 class="xl" id="xtitle"></h3>
       <div class="scroll"><table class="xt" id="xsites"></table></div>
-      <div class="keyed"><h4>Difference from budget by category</h4><p class="shade"><span>Under budget</span><i></i><span>Over budget</span><span class="note">Darker means further from budget</span></p></div>
+      <div class="keyed"><h4>Difference from budget by category<span class="phone">, in thousands of dollars</span></h4><p class="shade"><span>Under budget</span><i></i><span>Over budget</span><span class="note">Darker means further from budget</span></p></div>
       <div class="scroll"><table class="xt" id="xcats"></table></div>
-      <div class="xtabs" aria-label="Sheets in the Excel file"><b>Report</b><span>To check</span><span>File checks</span><span>What was fixed</span><span>Clean data</span><span>Budget</span></div>
+      <div class="xtabs" role="group" aria-label="Sheets in the Excel file" tabindex="0"><b>Report</b><span>To check</span><span>File checks</span><span>What was fixed</span><span>Clean data</span><span>Budget</span></div>
     </div><figcaption id="download"><a href="sample-report.xlsx" download="Koalabots sample cost report.xlsx">Download this sample report</a> (Excel, made up data). It also holds the two charts shown above.</figcaption></figure>
     <ol>
       <li><b>The finished report</b>In Excel, laid out the way your managers want it, with the main finding written at the top.</li>
@@ -70,14 +83,16 @@
 
 <section class="wrap">
   <h2>How one messy row becomes a number you can trust</h2>
-  <p class="lead">Here is one line from the Tuart Drainage site's file. Every one of the <span id="rowcount"></span> rows in the files goes through the same four steps.</p>
+  <p class="lead">Here is one line from the Tuart Drainage site's file. All <span id="rowcount"></span> go through the same four steps.</p>
   <ol class="walk" id="walk"></ol>
+  <p class="sure"><b>How do you know it is right?</b> I made these files, so I have the correct answer for every row. The tool matches all <span id="rowsright"></span>, to the cent.</p>
 </section>
 
 <section class="wrap">
   <div class="sheet">
     <h2 id="btitle"></h2>
     <p class="lead" id="blead"></p>
+    <p class="key"><span><i class="u"></i>Compared with budget</span><span><i class="o"></i>Errors caught</span><span><i class="x"></i>Other changes</span></p>
     <div class="bridge" id="bridge"></div>
   </div>
 </section>
@@ -86,6 +101,7 @@
   <h2 id="ctitle"></h2>
   <p class="lead">The tool fixes what is certain and never guesses the rest. Each question comes with the exact row to look at. Press one to see it in the site's file.</p>
   <div class="scroll"><table class="stack" id="todo"></table></div>
+  <p class="phone"><button type="button" class="plain" id="more">Show every question</button></p>
 </section>
 
 <section class="live" id="live"><div class="wrap">
@@ -97,45 +113,59 @@
       <select id="month" disabled></select>
       <button id="run" class="btn" type="button" disabled>Loading the files</button>
       <p id="status" class="small" role="status">Nothing you type leaves your computer.</p>
-      <ol class="times" id="times" hidden></ol>
-      <div id="now" hidden><h3>The report now says</h3><p id="nowtext"></p><a href="#rtitle">See the full report</a></div>
+      <div class="fool" id="fool">
+        <h3>Try to fool it</h3>
+        <p class="small">Put a common mistake into the Tuart file and see what the tool does with it.</p>
+        <button type="button" class="plain" data-slip="zero" disabled>Add an extra zero</button>
+        <button type="button" class="plain" data-slip="date" disabled>Type a date that does not exist</button>
+        <button type="button" class="plain" data-slip="name" disabled>Misspell a supplier</button>
+        <button type="button" class="plain" data-slip="twice" disabled>Enter a line twice</button>
+        <button type="button" class="undo" id="undo" hidden>Undo my changes</button>
+      </div>
     </div>
-    <div class="book" aria-label="The spreadsheets the sites sent">
+    <div>
+    <div class="says">
+      <p><span>The report says: <b id="nowtext"></b></span><a href="#rtitle">Full report</a></p>
+      <p id="caught" role="status"></p>
+    </div>
+    <div class="book" role="group" aria-label="The spreadsheets the sites sent">
       <div class="tabs" id="files" role="tablist" aria-label="Site files"></div>
       <div class="bookhead"><strong id="fname">Opening the files</strong><span id="quirk"></span></div>
       <div class="grid" id="grid" tabindex="0"></div>
       <div class="tabs sheets" id="sheets" role="tablist" aria-label="Sheets in this file"></div>
-      <p class="small key" id="key">Press the button and each cell is shaded to show what was done to it.</p>
+      <p class="small key foot" id="key">Press the button and each cell is shaded to show what was done to it.</p>
+    </div>
     </div>
   </div>
   <div class="two wide">
     <div>
-      <h3 class="big">What it fixed</h3>
-      <p id="fixlead"></p>
+      <h3 class="big" id="fixtitle"></h3>
+      <p>Counted by the tool as it ran.</p>
       <div id="fixes"></div>
     </div>
     <div>
-      <h3 class="big">Was every row counted?</h3>
-      <p>The tool adds up every row it read, then compares that with the total the site wrote in its own file.</p>
+      <h3 class="big">Every row is accounted for</h3>
+      <p id="checklead"></p>
       <div class="scroll"><table id="checks"></table></div>
     </div>
   </div>
 </div></section>
 
 <section class="wrap" id="work">
-  <h2>How we work with you</h2>
+  <h2>How I work with you</h2>
   <ol class="path">
     <li><b>You send one month of files</b>and the report you make from them now.</li>
-    <li><b>We agree the scope and a fixed price</b>before any work starts.</li>
-    <li><b>We build it and prove it</b>against a month you already trust.</li>
-    <li><b>You press the button</b>and we show your team how it works.</li>
+    <li><b>You get a fixed price</b>and a written scope before any work starts.</li>
+    <li><b>I build it and prove it</b>against a month you already trust.</li>
+    <li><b>You press the button</b>and I show your team how it works.</li>
   </ol>
 </section>
 
 <section class="deep" id="contact"><div class="wrap two wide">
   <div>
     <h2>Which report takes you the longest?</h2>
-    <p>Tell us about it. We'll tell you plainly whether one click can do it.</p>
+    <p>Tell me about it. I will tell you plainly whether one click can do it.</p>
+    <p><a class="btn light" href="https://koalabots.com.au/#enquiry">Discuss a project</a></p>
     <p class="contact"><a href="mailto:info@koalabots.com.au?subject=One%20click%20report">info@koalabots.com.au</a><a href="tel:+61488188867">0488 188 867</a></p>
   </div>
   <div>
@@ -152,11 +182,16 @@
 <section class="wrap" id="how">
   <h2>For the technical reader</h2>
   <p class="lead">Every cell is loaded into one table, exactly as typed. Four SQL (Structured Query Language, the standard language for working with data) files then do all the work. The desktop tool and this page run the same four.</p>
+  <dl class="facts">
+    <div><dt>Tools</dt><dd>Python reads the Excel files and writes the report. SQL does the cleaning, the checking and the adding up.</dd></div>
+    <div><dt>Proof</dt><dd>Automatic tests compare every row and total with an answer key, and check what happens when a file is missing or a heading changes.</dd></div>
+    <div><dt>Limits</dt><dd>It reads Excel files (.xlsx) only. Dates typed as text are read day first, as in Australia.</dd></div>
+  </dl>
   <div class="tabs code" id="stepTabs" role="tablist" aria-label="SQL steps"></div>
   <pre id="sql" tabindex="0"></pre>
 </section>
 </main>
-<footer><div class="wrap">Koalabots, Perth, Western Australia. Demonstration only, all data is made up.</div></footer>
+<footer><div class="wrap"><p>Demonstration only, all data is made up.</p><p>Koalabots, data science and analytics. Perth, Western Australia. ABN (Australian Business Number) 32 775 264 836.</p></div></footer>
 <script src="steps.js"></script>
 <script src="app.js"></script>
 </body>

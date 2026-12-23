@@ -1,0 +1,17 @@
+{
+  // Serves the "web" folder at koalabots.com.au/one-click-report/ from Cloudflare Workers.
+  // Try it on this computer:  npx wrangler dev
+  // Put it live:              npx wrangler deploy
+  "name": "one-click-report",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "routes": [
+    { "pattern": "koalabots.com.au/one-click-report*", "zone_name": "koalabots.com.au" },
+    { "pattern": "www.koalabots.com.au/one-click-report*", "zone_name": "koalabots.com.au" }
+  ],
+  "assets": {
+    "directory": "./web",
+    "base_path": "/one-click-report",
+    "not_found_handling": "404-page"
+  }
+}

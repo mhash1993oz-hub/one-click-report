@@ -3,8 +3,9 @@
 const $ = id => document.getElementById(id);
 const esc = v => String(v ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 const whole = c => Math.round(Math.abs(c) / 100).toLocaleString("en-AU");
-const money = c => (c < 0 ? "-$" : "$") + whole(c);
-const change = c => (Math.round(c / 100) === 0 ? "" : c < 0 ? "-" : "+") + "$" + whole(c);
+const money = c => (c < 0 ? "−$" : "$") + whole(c);
+const change = c => (Math.round(c / 100) === 0 ? "" : c < 0 ? "−" : "+") + "$" + whole(c);
+const signed = n => (+n > 0 ? "+" : "") + String(+n === 0 ? "0.0" : n).replace("-", "−");   // a true minus sign, as wide as the plus
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const monthName = m => MONTHS[+m.slice(5) - 1] + " " + m.slice(0, 4);
 const pause = () => new Promise(r => setTimeout(r, 0));
@@ -21,7 +22,7 @@ const QUIRKS = {
 const books = new Map();   // file name -> workbook as SheetJS reads it, for the viewer
 const bytes = new Map();   // file name -> the file itself
 const edits = new Map();   // "file|sheet|cell" -> what the visitor typed
-let month, file, sheet, marks = null, SQL;
+let month, file, sheet, marks = null, last = null, SQL;
 
 // ---------- reading Excel files ----------
 const isDate = cell => cell.t === "n" && cell.z && XLSX.SSF.is_date(cell.z);
@@ -53,31 +54,25 @@ async function makeReport() {
   await pause();
   try {
     SQL = SQL || await initSqlJs();
-    const db = new SQL.Database(), times = [];
-    const start = performance.now(); let t = start;
-    const lap = () => { const n = performance.now(); times.push(n - t); t = n; };
+    const db = new SQL.Database(), start = performance.now();
     db.run("CREATE TABLE raw_cells (file, sheet, row, col, value); BEGIN");
     const add = db.prepare("INSERT INTO raw_cells VALUES (?,?,?,?,?)");
     for (const f of FILES) for (const cell of cellsOf(f.name, open(bytes.get(f.name)))) add.run(cell);
     add.free();
     db.run("COMMIT; CREATE TABLE run (report_month)");
     db.run("INSERT INTO run VALUES (?)", [month]);
-    lap(); await pause(); t = performance.now();
-    for (const step of STEPS) { db.exec(step.sql); lap(); }
+    for (const step of STEPS) db.exec(step.sql);
     const all = sql => { const [res] = db.exec(sql); return res ? res.values.map(v => Object.fromEntries(res.columns.map((c, i) => [c, v[i]]))) : []; };
     const out = Object.fromEntries(Object.entries(QUERIES).map(([name, sql]) => [name, all(sql)]));
     const judged = all("SELECT j.* FROM judged j JOIN run ON month = report_month"), cols = all("SELECT * FROM columns_found");
     db.close();
+    const seconds = ((performance.now() - start) / 1000).toFixed(1);
     draw(out);
     shade(judged, cols);
-    const sec = n => (n / 1000).toFixed(2) + " s", total = times.reduce((a, b) => a + b);
-    $("times").innerHTML = [[`Read ${FILES.length} Excel files`, times[0]], ["Match files, settings and budget", times[1]],
-      [`Clean ${out.count[0].n.toLocaleString("en-AU")} rows`, times[2]], ["Check every row", times[3]], ["Build the report", times[4]], ["Start to finish", total]]
-      .map(([what, n]) => `<li><span>${what}</span><b>${sec(n)}</b></li>`).join("");
-    $("speed").textContent = (total / 1000).toFixed(1) + " seconds"; $("speednote").textContent = "to build the whole report, measured on your device just now";
-    $("nowtext").textContent = ["finding", "main_reason", "waiting"].map(k => out.head[0][k]).join(" ");
-    $("times").hidden = $("now").hidden = false;
-    $("status").textContent = edits.size ? `Built with your ${edits.size === 1 ? "change" : edits.size + " changes"}. Reload the page to undo.` : "Done. The shaded cells show what was fixed.";
+    last = { out, judged };
+    $("speed").textContent = seconds + " seconds"; $("speednote").textContent = "to build the whole report, measured on your device just now";
+    $("undo").hidden = !edits.size;
+    $("status").textContent = `Done. Read ${FILES.length} Excel files and checked ${out.count[0].n.toLocaleString("en-AU")} rows in ${seconds} seconds${edits.size ? ", with your changes" : ""}.`;
     button.textContent = "Make it again";
     return true;
   } catch (error) {
@@ -93,7 +88,7 @@ function draw(o) {
   const h = o.head[0], name = monthName(h.report_month);
   $("rtitle").textContent = `Monthly cost report, ${name}`;
   $("finding").innerHTML = `<span>${esc(h.finding)}</span> <span>${esc(h.main_reason)}</span>`;
-  $("waiting").textContent = h.waiting;
+  $("waiting").textContent = h.waiting; $("nowtext").textContent = `${h.finding} ${h.main_reason}`;
   $("kpis").innerHTML = [["Budget", money(h.budget)], ["Actual", money(h.actual)], ["Difference", change(h.over)], [`Difference since ${monthName(o.trend[0].month).split(" ")[0]}`, change(h.over_ytd)]]
     .map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
 
@@ -102,19 +97,21 @@ function draw(o) {
     const w = Math.abs(s.over) / span * 100;
     return `<div class="dv" title="${esc(s.site)}: budget ${money(s.budget)}, actual ${money(s.actual)}"><span>${esc(s.site)}</span><span class="track" style="--zero:${zero}%"><i class="${s.over > 0 ? "o" : "u"}" style="left:${s.over > 0 ? zero : zero - w}%;width:${w}%"></i></span><span class="val">${change(s.over)}</span></div>`;
   }).join("");
-  $("ttitle").textContent = `${h.worst_site}, cost each month`;
+  $("stitle").textContent = h.sites_title; $("ttitle").textContent = h.trend_title;
   lastTrend = o.trend; drawTrend();
 
   // The Excel report's own two tables, as real text so they stay sharp at any size
-  const since = `since ${monthName(o.trend[0].month).split(" ")[0]}`, pct = r => { const p = r.budget ? (r.over / r.budget * 100).toFixed(1) : "0.0"; return `${+p > 0 ? "+" : ""}${+p === 0 ? "0.0" : p}%`; };
+  const since = `since ${monthName(o.trend[0].month).split(" ")[0]}`, pct = r => signed((r.budget ? r.over / r.budget * 100 : 0).toFixed(1)) + "%";
   const cells = r => [money(r.budget), money(r.actual), change(r.over), pct(r), money(r.budget_ytd), money(r.actual_ytd), change(r.over_ytd)].map(v => `<td class="r">${v}</td>`).join("");
   $("xtitle").textContent = `Monthly cost report, ${name}`;
-  $("xsites").innerHTML = `<thead><tr><th>Site</th>${["Budget", "Actual", "Difference", "Difference %", `Budget ${since}`, `Actual ${since}`, `Difference ${since}`].map(t => `<th class="r">${t}</th>`).join("")}</tr></thead><tbody>` +
+  $("xsites").innerHTML = `<thead><tr class="group"><td></td><th colspan="4" scope="colgroup">${name}</th><th colspan="3" scope="colgroup">S${since.slice(1)}</th></tr><tr><th>Site</th>` +
+    ["Budget", "Actual", "Difference", "Difference %"].map(t => `<th class="r">${t}</th>`).join("") + ["Budget", "Actual", "Difference"].map(t => `<th class="r">${t}<span class="since"> ${since}</span></th>`).join("") + "</tr></thead><tbody>" +
     o.sites.map(r => `<tr><th>${esc(r.site)}</th>${cells(r)}</tr>`).join("") + `</tbody><tfoot><tr><th>All sites</th>${cells(h)}</tr></tfoot>`;
   const kinds = [...new Set(o.cats.map(c => c.category))], most = Math.max(...o.cats.map(c => Math.abs(c.over)), 1);
-  $("xcats").innerHTML = `<thead><tr><th>Site</th>${kinds.map(k => `<th class="r">${esc(k)}</th>`).join("")}</tr></thead><tbody>` + o.sites.map(r => `<tr><th>${esc(r.site)}</th>${kinds.map(k => {
+  const inThousands = c => signed((c / 100000).toFixed(1));
+  $("xcats").innerHTML = `<thead><tr><th>Site</th>${kinds.map(k => `<th class="r">${esc(k).replace(/^(\w{6})(\w{6,})$/, "$1&shy;$2")}</th>`).join("")}</tr></thead><tbody>` + o.sites.map(r => `<tr><th>${esc(r.site)}</th>${kinds.map(k => {
     const v = o.cats.find(c => c.job === r.job && c.category === k)?.over ?? 0;
-    return `<td class="r" style="background:rgba(${v > 0 ? "237,166,121" : "143,185,211"},${(Math.abs(v) / most).toFixed(2)})">${change(v)}</td>`; }).join("")}</tr>`).join("") + "</tbody>";
+    return `<td class="r" style="background:rgba(${v > 0 ? "237,166,121" : "143,185,211"},${(Math.abs(v) / most).toFixed(2)})"><span class="full">${change(v)}</span><span class="phone">${inThousands(v)}</span></td>`; }).join("")}</tr>`).join("") + "</tbody>";
 
   // From the sites' own totals to the true figure
   const naive = o.bridge[0].cents, gap = naive - h.budget, side = v => `${money(Math.abs(v))} ${v > 0 ? "over" : "under"} budget`;
@@ -134,20 +131,22 @@ function draw(o) {
     `<div class="b ${b.kind}"><span>${esc(b.label)}</span><span class="t" style="--zero:${at(0)}%"><i style="left:${at(Math.min(b.from, b.to))}%;width:${Math.abs(at(b.to) - at(b.from))}%"></i>${i < bars.length - 1 ? `<u style="left:${at(b.to)}%"></u>` : ""}</span><span class="v">${b.value}</span></div>`).join("");
 
   $("ctitle").textContent = h.rows_to_check ? `${h.rows_to_check} questions only a person can answer` : "Nothing needs a person this month";
-  $("todo").innerHTML = "<thead><tr><th>Question</th><th>What we know</th><th>Site</th><th>Supplier</th><th>In the total?</th><th class=\"r\">Amount</th></tr></thead><tbody>" +
+  $("todo").innerHTML = "<thead><tr><th>Question</th><th>What is known</th><th>Site</th><th>Supplier</th><th>In the total?</th><th class=\"r\">Amount</th></tr></thead><tbody>" +
     o.todo.map((r, i) => `<tr data-i="${i}"><td><button type="button">${esc(r.question)}</button></td><td>${esc(r.detail)}</td><td>${esc(r.site)}</td><td>${esc(r.supplier)}, ${esc(r.invoice)}</td><td><span class="pill ${r.in_total === "Counted" ? "" : "out"}">${esc(r.in_total)}</span></td><td class="r">${r.cents === null ? "" : money(r.cents)}</td></tr>`).join("") + "</tbody>";
+  $("todo").classList.remove("all"); $("more").parentElement.hidden = o.todo.length <= 5; $("more").textContent = `Show all ${o.todo.length} questions`;
   $("todo").onclick = e => { const tr = e.target.closest("tr[data-i]"); if (tr) show(o.todo[tr.dataset.i]); };
 
   const fixed = o.fixes.reduce((a, f) => a + f.n, 0), max = Math.max(...o.fixes.map(f => f.n), 1);
-  $("fixlead").textContent = `${fixed.toLocaleString("en-AU")} fixes in the ${name.split(" ")[0]} files, counted by the tool as it ran.`;
+  $("fixtitle").textContent = `${fixed.toLocaleString("en-AU")} fixes in the ${name.split(" ")[0]} files`;
   $("fixes").innerHTML = [...o.fixes].sort((a, b) => b.n - a.n).map(f => `<div class="fx"><span>${esc(f.fix)}</span><i style="width:${f.n / max * 88}%"></i><b>${f.n}</b></div>`).join("");
+  const sum = key => o.checks.reduce((a, c) => a + (c[key] ?? 0), 0), all = ["rows_read", "rows_included", "rows_duplicate", "rows_held"].map(sum), wrong = o.checks.filter(c => c.result !== "Agrees");
+  $("checklead").textContent = `${all[0]} rows read: ${all[1]} used, ${all[2]} typed in twice and ${all[3]} left out for a person. ` + (wrong.length ? `The tool also adds up each file and compares it with the total the site wrote. ${["", "One does", "Two do", "Three do", "Four do", "Five do"][wrong.length] || wrong.length + " do"} not match.` : "Every total the sites wrote matches their rows.");
   $("checks").innerHTML = "<thead><tr><th>Site</th><th class=\"r\">Read</th><th class=\"r\">Used</th><th class=\"r\">Typed twice</th><th class=\"r\">Left out</th><th>Site total</th></tr></thead><tbody>" +
-    o.checks.map(c => `<tr><th>${esc(c.site)}</th><td class="r">${c.rows_read ?? 0}</td><td class="r">${c.rows_included ?? 0}</td><td class="r">${c.rows_duplicate ?? 0}</td><td class="r">${c.rows_held ?? 0}</td><td class="${c.result === "Agrees" ? "good" : "bad"}">${c.result === "Site total is wrong" ? `Out by ${money(Math.abs(c.gap_cents))}` : c.result === "Agrees" ? "Matches" : esc(c.result)}</td></tr>`).join("") + "</tbody>";
+    o.checks.map(c => `<tr><th>${esc(c.site)}</th><td class="r">${c.rows_read ?? 0}</td><td class="r">${c.rows_included ?? 0}</td><td class="r">${c.rows_duplicate ?? 0}</td><td class="r">${c.rows_held ?? 0}</td><td class="${c.result === "Agrees" ? "good" : "bad"}">${c.result === "Site total is wrong" ? `Out by ${money(Math.abs(c.gap_cents))}` : c.result === "Agrees" ? "Matches" : esc(c.result)}</td></tr>`).join("") + `</tbody><tfoot><tr><th>All sites</th>${all.map(n => `<td class="r">${n}</td>`).join("")}<td></td></tr></tfoot>`;
 
-  $("proof").innerHTML = [[money(caught), "of GST and double entries caught before they reached the total"], [fixed.toLocaleString("en-AU"), "fixes made in the six files for the month"],
-    [h.rows_to_check, "doubtful rows set aside for a person, each with its file and row number"], ["1 second", "or so to build the whole report, once the files are in", "speed"]]
+  $("proof").innerHTML = [[money(caught), "of GST and double entries caught before they reached the total"], [fixed.toLocaleString("en-AU"), `fixes made in the six ${name.split(" ")[0]} files`],
+    [h.rows_to_check, "doubtful rows listed for a person, each with its file and row number"], ["1 second", "or so to build the whole report, once the files are in", "speed"]]
     .map(([n, what, id]) => `<div><dt${id ? ` id="${id}note"` : ""}>${what}</dt><dd${id ? ` id="${id}"` : ""}>${n}</dd></div>`).join("");
-  $("rowcount").textContent = o.count[0].n.toLocaleString("en-AU");
 }
 
 // Shade the site files with what happened to each row and cell
@@ -163,7 +162,7 @@ function shade(judged, cols) {
     mark("category", j.category && j.category_raw !== null && j.category_raw !== j.category);
     mark(j.has_gst ? "amount with gst" : "amount", j.cents !== null && (j.has_gst || typeof j.amount_raw === "string"));
   }
-  $("key").innerHTML = `<span><i style="background:var(--fixed)"></i>Fixed</span><span><i style="background:#EDEDED"></i>Typed twice, removed</span><span><i style="background:var(--left)"></i>Left out for a person</span>`;
+  $("key").innerHTML = `<span><i class="fixed"></i>Fixed</span><span><i class="dup"></i>Typed twice, removed</span><span><i class="held"></i>Left out for a person</span>`;
   drawGrid();
 }
 
@@ -197,6 +196,7 @@ function drawIntro(s) {
   const tilt = ["-0.9deg", "0.6deg", "-0.4deg", "0.9deg", "-0.6deg", "0.5deg"];
   $("cards").innerHTML = Object.values(s.samples).map((rows, i) => `<div class="card" style="--tilt:${tilt[i]}"><b>${esc(rows[0].file.split("/")[1])}</b>` +
     rows.map(r => `<span><i>${esc(asTyped(r.date_raw))}</i><i>${esc(r.supplier_raw)}</i><i>${esc(amount(r.amount_raw))}</i></span>`).join("") + "</div>").join("");
+  $("rowcount").textContent = `${s.count[0].n.toLocaleString("en-AU")} rows the sites have sent since ${monthName(s.trend[0].month).split(" ")[0]}`; $("rowsright").textContent = s.count[0].n.toLocaleString("en-AU");
   const r = s.story, cell = s.cats.find(c => c.job === r.job && c.category === r.category);
   const list = pairs => `<dl>${pairs.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`;
   $("walk").innerHTML = `
@@ -221,7 +221,7 @@ function pick(name, tab) {
 }
 function drawGrid(look) {
   const ws = books.get(file).Sheets[sheet], range = XLSX.utils.decode_range(ws["!ref"]);
-  let html = "<thead><tr><th></th>";
+  let html = "<thead><tr><td class=\"corner\"></td>";
   for (let c = 0; c <= range.e.c; c++) html += `<th>${XLSX.utils.encode_col(c)}</th>`;
   html += "</tr></thead><tbody>";
   for (let r = 0; r <= range.e.r; r++) {
@@ -238,11 +238,13 @@ function drawGrid(look) {
   $("grid").innerHTML = `<table>${html}</tbody></table>`;
   $("grid").scrollTop = top; $("grid").scrollLeft = left;
 }
+function bring(row) {       // scrolls the sheet so the row sits just below the headings
+  $("grid").scrollTop = $("row" + Math.max(1, row - 3)).offsetTop - $("grid").querySelector("thead").offsetHeight; $("grid").scrollLeft = 0;
+}
 function show(row) {
   if (!books.size) return;
   pick(row.file, row.sheet); drawGrid(row.row);
-  const tr = $("row" + row.row);
-  $("grid").scrollTop = tr.offsetTop - 120; $("grid").scrollLeft = 0;
+  bring(row.row);
   document.querySelector(".book").scrollIntoView({ block: "center" });
 }
 $("files").onclick = e => { const b = e.target.closest("button"); if (b) { pick(b.dataset.n); $("grid").scrollTop = 0; } };
@@ -254,8 +256,33 @@ $("grid").addEventListener("focusout", e => {
   const text = td.textContent.trim(), number = text.replace(/[$,\s]/g, ""), cell = books.get(file).Sheets[sheet][td.dataset.a];
   edits.set(`${file}|${sheet}|${td.dataset.a}`, cell.t === "n" && !isDate(cell) && number !== "" && !isNaN(number) ? +number : text);
   td.classList.add("edited");
-  $("status").textContent = "You changed a cell. Press the button to make the report with your change.";
+  $("status").textContent = "You changed a cell. Press the button to make the report with your change."; $("undo").hidden = false;
 });
+
+$("undo").onclick = () => { edits.clear(); $("caught").textContent = ""; drawGrid(); makeReport(); };
+$("more").onclick = () => { $("todo").classList.add("all"); $("more").parentElement.hidden = true; };
+
+// ---------- four common mistakes to try, made in rows 7 and 8 of the Tuart file ----------
+const SLIPS = {
+  zero: at => ({ G7: "$" + (parseFloat(at("G7").replace(/[$,]/g, "")) * 10).toLocaleString("en-AU", { minimumFractionDigits: 2 }) }),
+  date: () => { const [y, m] = month.split("-"); return { B7: `${new Date(y, m, 0).getDate() + 1}.${+m}.${y.slice(2)}` }; },  // the day after the last one
+  name: at => ({ D7: at("D7").slice(0, 3) + at("D7").slice(4) }),                                                              // one letter missing
+  twice: at => Object.fromEntries(["B", "C", "D", "E", "F", "G"].map(c => [c + 8, at(c + 7)])),
+};
+let slipped = [];
+$("fool").onclick = async e => {
+  const slip = e.target.dataset.slip; if (!slip) return;
+  for (const key of slipped) edits.delete(key);
+  pick(monthFiles().find(f => siteWord(f.name) === "tuart").name);
+  const tab = books.get(file).Sheets[sheet], row = slip === "twice" ? 8 : 7;
+  slipped = Object.entries(SLIPS[slip](a => String(tab[a].v))).map(([a, text]) => { edits.set(`${file}|${sheet}|${a}`, text); return `${file}|${sheet}|${a}`; });
+  $("caught").textContent = "";
+  if (!await makeReport()) return;
+  drawGrid(row); bring(row);
+  const same = r => r.file === file && r.sheet === sheet && r.row === row, asked = last.out.todo.find(same);
+  $("caught").innerHTML = "<b>Caught.</b> " + (last.judged.find(same).status === "duplicate" ? "Row 8 is the same line as row 7, so the second copy is not counted."
+    : `It asks: <b>${esc(asked.question)}</b> ${esc(asked.detail)}. The row is ${asked.in_total === "Counted" ? "counted until you answer" : "left out until you answer"}.`);
+};
 
 // ---------- cost of the current report ----------
 function calc() {
@@ -266,7 +293,7 @@ $("hours").oninput = $("rate").oninput = calc; calc();
 
 // ---------- the SQL ----------
 function code(name) {
-  $("stepTabs").innerHTML = tabsHtml(STEPS.map(s => s.name), name, n => n.replace(".sql", "").replace(/_/g, " "));
+  $("stepTabs").innerHTML = tabsHtml(STEPS.map(s => s.name), name, n => n.replace(".sql", "").replace(/_/g, " ").replace(/^(\d) (.)/, (m, d, c) => `${d}. ${c.toUpperCase()}`));
   $("sql").innerHTML = esc(STEPS.find(s => s.name === name).sql).replace(/^(\s*--.*|.*?)(\s--.*)?$/gm, (m, a, b) => /^\s*--/.test(a) ? `<i>${a}</i>` : b ? `${a}<i>${b}</i>` : m);
   $("sql").scrollTop = 0;
 }
@@ -296,7 +323,7 @@ const script = src => new Promise((done, fail) => { const s = document.createEle
     first();
     $("month").onchange = async () => { month = $("month").value; marks = null; first(); await makeReport(); };
     $("run").onclick = makeReport;
-    $("month").disabled = $("run").disabled = false;
+    $("month").disabled = $("run").disabled = false; for (const b of document.querySelectorAll("#fool button")) b.disabled = false;
     $("run").textContent = "Make the report";
   } catch (error) {
     console.error(error);

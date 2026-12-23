@@ -4,7 +4,7 @@ Six work sites each send a cost spreadsheet every month, and each one is set out
 
 **This is a demonstration. The company, suppliers, invoices and figures are all made up.**
 
-**[Try the live demonstration](https://koalabots.com.au/one-click-report/)**. It reads the same Excel files and runs the same SQL in your browser.
+**[Try the live demonstration](https://koalabots.com.au/one-click-report/)**. It reads the same Excel files and runs the same SQL in your browser. Change any cell, or press a button that makes a common mistake, and see what the tool does with it.
 
 ![Six messy site files on the left, the finished report for November 2026 on the right](docs/after.png)
 
@@ -48,14 +48,14 @@ python make_report.py 2026-10
 2. `sql/1_read_settings.sql` loads the lists of sites, headings, categories and suppliers, and turns the wide budget into rows.
 3. `sql/2_clean_rows.sql` finds the headings in each sheet and gives every row the same columns, real dates and whole cents.
 4. `sql/3_check_rows.sql` marks each row as included, duplicate or left out, and compares each file with the total the site wrote.
-5. `sql/4_build_report.sql` works out actual against budget.
+5. `sql/4_build_report.sql` works out actual against budget, and writes the main finding and the chart titles in words.
 6. `report_workbook.py` writes the Excel report. Its totals are live formulas over the Clean data sheet, so any figure can be traced.
 
 Names, headings and rules are kept in `input/Settings.xlsx`, so a new supplier spelling is a new row in a spreadsheet and not a change to the code.
 
 ## What it will not guess
 
-A row with no category, no amount, an unreadable date or a date in another month is left out of the total and listed for a person. A bill charged to two sites, or one more than five times its usual size, stays in the total and is listed too.
+A row with no category, no amount, an unreadable date or a date in another month is left out of the total and listed for a person. A bill charged to two sites, one more than five times its usual size, or one from a supplier that is not on the list stays in the total and is listed too.
 
 ## Tests
 
@@ -63,7 +63,7 @@ A row with no category, no amount, an unreadable date or a date in another month
 python -m unittest discover tests
 ```
 
-`tests/make_sample_files.py` writes the messy files and records the right answer for every row in `tests/answer_key.json`. The tests compare all 1,504 rows and every total with that key, to the cent. They also check a missing file, an unknown file, a new supplier and a renamed heading.
+`tests/make_sample_files.py` writes the messy files and records the right answer for every row in `tests/answer_key.json`. The tests compare all 1,504 rows and every total with that key, to the cent. They also check a missing file, an unknown file, a renamed heading, the four mistakes offered on the web page, and that the sentences agree with the figures.
 
 ## Browser demo
 
@@ -72,6 +72,8 @@ python -m unittest discover tests
 ```
 python -m http.server --directory web
 ```
+
+`wrangler.jsonc` holds the hosting settings for [Cloudflare Workers](https://developers.cloudflare.com/workers/static-assets/), and `web/_headers` holds the security rules. `npx wrangler dev` runs the page the way the live server does, and `npx wrangler deploy` puts it live.
 
 ## Limits
 

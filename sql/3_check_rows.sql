@@ -46,9 +46,16 @@ SELECT supplier, category FROM (
   FROM judged WHERE status = 'included' GROUP BY supplier, category)
 WHERE place = 1;
 
--- The list for a person to look at. "Left out" rows are not in the totals. "Counted" rows are.
+-- The list for a person to look at, each written as the question to answer.
+-- "Left out" rows are not in the totals. "Counted" rows are.
 CREATE TABLE to_check AS
-SELECT j.id, j.month, j.job, j.site, 'Left out' AS in_total, j.problem AS question,
+SELECT j.id, j.month, j.job, j.site, 'Left out' AS in_total,
+       CASE j.problem
+         WHEN 'No category'         THEN 'Which category is it?'
+         WHEN 'No amount'           THEN 'What is the amount?'
+         WHEN 'Date cannot be read' THEN 'What is the date?'
+         ELSE 'Does it belong in this month?'
+       END AS question,
        CASE j.problem
          WHEN 'No category' THEN 'This supplier is usually ' || u.category
          WHEN 'No amount' THEN coalesce('The file says "' || j.amount_raw || '"', 'The cell is empty')
@@ -59,21 +66,21 @@ SELECT j.id, j.month, j.job, j.site, 'Left out' AS in_total, j.problem AS questi
 FROM judged j LEFT JOIN usual_category u ON u.supplier = j.supplier
 WHERE j.status = 'held'
 UNION ALL
-SELECT j.id, j.month, j.job, j.site, 'Counted', 'Same invoice at two sites',
-       'Also charged to ' || o.site, j.supplier, j.invoice, j.cents, j.file, j.sheet, j.row
+SELECT j.id, j.month, j.job, j.site, 'Counted', 'Which site does it belong to?',
+       'Same invoice also charged to ' || o.site, j.supplier, j.invoice, j.cents, j.file, j.sheet, j.row
 FROM judged j
 JOIN judged o ON o.invoice_key = j.invoice_key AND o.supplier = j.supplier AND o.job <> j.job
              AND o.cents = j.cents AND o.status = 'included'
 WHERE j.status = 'included'
 UNION ALL
-SELECT j.id, j.month, j.job, j.site, 'Counted', 'Much larger than usual',
+SELECT j.id, j.month, j.job, j.site, 'Counted', 'Is the amount right?',
        'About ' || CAST(round(j.cents / u.cents) AS INTEGER) || ' times the usual $' || printf('%,d', CAST(round(u.cents / 100) AS INTEGER)),
        j.supplier, j.invoice, j.cents, j.file, j.sheet, j.row
 FROM judged j JOIN usual_size u ON u.job = j.job AND u.supplier = j.supplier
 WHERE j.status = 'included' AND u.n >= 5
   AND j.cents > u.cents * (SELECT value FROM rules WHERE rule LIKE 'Flag a cost%')
 UNION ALL
-SELECT j.id, j.month, j.job, j.site, 'Counted', 'New supplier name', 'Add it to Settings.xlsx if it is right',
+SELECT j.id, j.month, j.job, j.site, 'Counted', 'Is this a new supplier?', 'The name is not on the supplier list',
        j.supplier, j.invoice, j.cents, j.file, j.sheet, j.row
 FROM judged j WHERE j.status = 'included' AND j.supplier_known = 0;
 

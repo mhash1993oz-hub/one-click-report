@@ -1,0 +1,8 @@
+# 'wasm-unsafe-eval' lets SQLite run in the browser. 'unsafe-inline' is for styles only: bar widths are set on the page.
+# static.cloudflareinsights.com is Cloudflare's visitor counter.
+/one-click-report/*
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'wasm-unsafe-eval' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
